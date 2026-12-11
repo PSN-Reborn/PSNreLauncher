@@ -30,7 +30,7 @@ public sealed partial class MainWindow : Window
             installation = Rpcs3Installation.WindowsBundle(AppContext.BaseDirectory);
             emulator = new Rpcs3Process(installation, Path.Combine(supportDirectory, "rpc-output"));
             model = new MainViewModel(settings, Path.Combine(installation.DataDirectory, "dev_hdd0", "game"),
-                Path.Combine(AppContext.BaseDirectory, "games"));
+                Path.Combine(AppContext.BaseDirectory, "games"), Path.Combine(supportDirectory, "games"));
         }
         else
         {
@@ -83,27 +83,40 @@ public sealed partial class MainWindow : Window
 
     private async void ImportGameFile(object? sender, RoutedEventArgs args) => await ExecuteAsync(async () =>
     {
-        var selection = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        ImportGameButton.IsEnabled = false;
+        try
         {
-            Title = "Add PS3 package or license",
-            FileTypeFilter = [new FilePickerFileType("PS3 packages and licenses") { Patterns = ["*.pkg", "*.rap"] }]
-        });
-        if (selection.Count == 0)
-            return;
-        var path = selection[0].TryGetLocalPath() ?? throw new IOException("Choose a local file.");
-        switch (Path.GetExtension(path).ToLowerInvariant())
+            var selection = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Import PS3 game or license",
+                FileTypeFilter = [new FilePickerFileType("PS3 packages, disc images and licenses") { Patterns = ["*.pkg", "*.iso", "*.rap"] }]
+            });
+            if (selection.Count == 0)
+                return;
+            var path = selection[0].TryGetLocalPath() ?? throw new IOException("Choose a local file.");
+            switch (Path.GetExtension(path).ToLowerInvariant())
+            {
+                case ".pkg":
+                    model.Report("Complete package installation in RPCS3, then close it to refresh Games.");
+                    EnsureCleanExit(await Emulator.InstallPackageAsync(path));
+                    await model.RefreshAsync();
+                    break;
+                case ".iso":
+                    model.Report("Copying the disc image to your game library…");
+                    await new IsoImportService().ImportDiscAsync(path, Path.Combine(supportDirectory, "games"));
+                    await model.RefreshAsync();
+                    break;
+                case ".rap":
+                    await Emulator.ImportLicenseAsync(path);
+                    model.Report("License added for RPCS3 user 00000001.");
+                    break;
+                default:
+                    throw new InvalidDataException("Choose a PKG, ISO or RAP file.");
+            }
+        }
+        finally
         {
-            case ".pkg":
-                model.Report("Complete package installation in RPCS3, then close it to refresh Games.");
-                EnsureCleanExit(await Emulator.InstallPackageAsync(path));
-                await model.RefreshAsync();
-                break;
-            case ".rap":
-                await Emulator.ImportLicenseAsync(path);
-                model.Report("License added for RPCS3 user 00000001.");
-                break;
-            default:
-                throw new InvalidDataException("Choose a PKG or RAP file.");
+            ImportGameButton.IsEnabled = true;
         }
     });
 
