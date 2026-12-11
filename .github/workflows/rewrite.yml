@@ -207,16 +207,30 @@ jobs:
         with:
           name: rewrite-ui
           path: ${{ runner.temp }}/avalonia-parity
-      - name: Compare screen dimensions
-        shell: pwsh
+      - name: Pair matching screens for visual review
+        shell: powershell
         run: |
           Add-Type -AssemblyName System.Drawing
-          $flutter = Get-ChildItem "$env:RUNNER_TEMP/flutter-parity/*.png"
-          $avalonia = Get-ChildItem "$env:RUNNER_TEMP/avalonia-parity/*.png"
-          if ($flutter.Count -lt 6 -or $avalonia.Count -lt 2) { throw 'Parity screenshot set incomplete.' }
-          foreach ($file in $flutter) {
-            $image = [Drawing.Image]::FromFile($file.FullName)
-            try { if ($image.Width -le 0 -or $image.Height -le 0) { throw "Invalid screenshot: $($file.Name)" } }
-            finally { $image.Dispose() }
+          $output = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/parity-pairs"
+          foreach ($page in 'setup', 'home', 'games', 'firmware', 'downloads', 'settings', 'home-compact') {
+            $flutter = [Drawing.Image]::FromFile("$env:RUNNER_TEMP/flutter-parity/Flutter-$page.png")
+            try {
+              $avalonia = [Drawing.Image]::FromFile("$env:RUNNER_TEMP/avalonia-parity/Avalonia-$page.png")
+              try {
+                $pair = [Drawing.Bitmap]::new(($flutter.Width + $avalonia.Width), [Math]::Max($flutter.Height, $avalonia.Height))
+                try {
+                  $graphics = [Drawing.Graphics]::FromImage($pair)
+                  try {
+                    $graphics.DrawImageUnscaled($flutter, 0, 0)
+                    $graphics.DrawImageUnscaled($avalonia, $flutter.Width, 0)
+                  } finally { $graphics.Dispose() }
+                  $pair.Save((Join-Path $output.FullName "$page.png"), [Drawing.Imaging.ImageFormat]::Png)
+                } finally { $pair.Dispose() }
+              } finally { $avalonia.Dispose() }
+            } finally { $flutter.Dispose() }
           }
-          "Flutter reference screenshots: $($flutter.Count); Avalonia screenshots: $($avalonia.Count)" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parity-flutter-left-avalonia-right
+          path: ${{ runner.temp }}/parity-pairs/*.png
+          if-no-files-found: error
