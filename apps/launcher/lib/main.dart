@@ -54,6 +54,16 @@ class PsnApp extends ConsumerStatefulWidget {
 
 class _PsnAppState extends ConsumerState<PsnApp> {
   late ThemeMode themeMode;
+  final router = GoRouter(routes: [
+    GoRoute(path: '/', builder: (_, __) => const Shell()),
+    GoRoute(path: '/setup', builder: (_, __) => const SetupPage()),
+  ]);
+
+  @override
+  void dispose() {
+    router.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -76,13 +86,7 @@ class _PsnAppState extends ConsumerState<PsnApp> {
       theme: psnTheme(Brightness.light),
       darkTheme: psnTheme(Brightness.dark),
       themeMode: themeMode,
-      routerConfig: GoRouter(
-        initialLocation: '/',
-        routes: [
-          GoRoute(path: '/', builder: (_, __) => const Shell()),
-          GoRoute(path: '/setup', builder: (_, __) => const SetupPage()),
-        ],
-      ),
+      routerConfig: router,
     );
   }
 
@@ -422,7 +426,7 @@ class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     return ListView(
       padding: const EdgeInsets.all(40),
@@ -444,9 +448,15 @@ class SettingsPage extends ConsumerWidget {
               onChanged: (value) async {
                 if (value == null) return;
                 final state = context.findAncestorStateOfType<_PsnAppState>();
-                await settings.setThemeMode(value);
-                state?.setState(
-                    () => state.themeMode = _PsnAppState._themeMode(value));
+                try {
+                  await state?.setThemeMode(value);
+                } catch (error) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Could not save theme: $error')),
+                    );
+                  }
+                }
               },
             ),
           ),
