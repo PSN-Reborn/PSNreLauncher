@@ -22,7 +22,7 @@ public static class GitHubAssetDownload
     {
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            using var original = new HttpRequestMessage(HttpMethod.Get, request.RequestUri);
+            using var original = new HttpRequestMessage(HttpMethod.Get, request.RequestUri!);
             original.Headers.AcceptEncoding.ParseAdd("identity");
             var response = await http.SendAsync(original, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             if (response.StatusCode is not (HttpStatusCode.Found or HttpStatusCode.TemporaryRedirect))

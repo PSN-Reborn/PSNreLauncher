@@ -6,6 +6,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="SharpCompress" Version="0.50.12" />
     <InternalsVisibleTo Include="PSNReborn.Core.Tests" />
   </ItemGroup>
 </Project>

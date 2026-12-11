@@ -12,7 +12,7 @@ public sealed class Rpcs3Process(Rpcs3Installation installation, string diagnost
 {
     private readonly SemaphoreSlim processGate = new(1, 1);
 
-    public async Task WhileStoppedAsync(Action action)
+    public async Task WhileStoppedAsync(Func<Task> action)
     {
         if (!await processGate.WaitAsync(0))
             throw new InvalidOperationException("Close RPCS3 before applying an update.");
@@ -30,7 +30,7 @@ public sealed class Rpcs3Process(Rpcs3Installation installation, string diagnost
                 foreach (var process in processes)
                     process.Dispose();
             }
-            action();
+            await action();
         }
         finally
         {

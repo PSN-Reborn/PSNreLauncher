@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -30,6 +31,8 @@ public sealed partial class MainWindow : Window
     private bool downloadsClosed;
     private ReleaseAsset? launcherUpdate;
     private CancellationTokenSource? launcherUpdateDownload;
+    private ReleaseAsset? rpcs3Update;
+    private bool applyingRpcs3Update;
     private CancellationTokenSource? firmwareDownload;
 
     public MainWindow()
@@ -125,6 +128,11 @@ public sealed partial class MainWindow : Window
 
     private async void CloseDownloads(object? sender, WindowClosingEventArgs args)
     {
+        if (applyingRpcs3Update)
+        {
+            args.Cancel = true;
+            return;
+        }
         if (downloadsClosed)
             return;
         args.Cancel = true;
@@ -175,9 +183,78 @@ public sealed partial class MainWindow : Window
 
     private string InstallationManifest => Path.Combine(AppContext.BaseDirectory, "installation.json");
 
+    private async void CheckRpcs3Update(object? sender, RoutedEventArgs args)
+    {
+        CheckRpcs3UpdateButton.IsEnabled = false;
+        ApplyRpcs3UpdateButton.IsVisible = false;
+        rpcs3Update = null;
+        try
+        {
+            var target = installation ?? throw new PlatformNotSupportedException();
+            var metadata = Path.Combine(target.DataDirectory, Rpcs3ReleaseInstaller.ReleaseMetadataName);
+            if (!File.Exists(metadata))
+                metadata = Path.Combine(AppContext.BaseDirectory, "rpcs3.json");
+            await using var stream = File.OpenRead(metadata);
+            using var document = await JsonDocument.ParseAsync(stream);
+            var tag = document.RootElement.GetProperty("tag").GetString() ?? throw new InvalidDataException("Installed RPCS3 tag missing.");
+            rpcs3Update = await new ReleaseCatalog(releaseHttp).CheckRpcs3Async(tag);
+            ApplyRpcs3UpdateButton.IsVisible = rpcs3Update is not null;
+            Rpcs3UpdateStatus.Text = rpcs3Update is null ? "Bundled RPCS3 is current." : $"{rpcs3Update.Tag} is available.";
+        }
+        catch (Exception error)
+        {
+            Rpcs3UpdateStatus.Text = $"RPCS3 update check failed: {error.Message}";
+        }
+        finally
+        {
+            CheckRpcs3UpdateButton.IsEnabled = true;
+        }
+    }
+
+    private async void ApplyRpcs3Update(object? sender, RoutedEventArgs args)
+    {
+        if (rpcs3Update is not { } update || applyingRpcs3Update || closingDownloads || launcherUpdateDownload is not null)
+            return;
+        applyingRpcs3Update = true;
+        CheckRpcs3UpdateButton.IsEnabled = ApplyRpcs3UpdateButton.IsEnabled = ApplyLauncherUpdateButton.IsEnabled = false;
+        var folder = Path.Combine(supportDirectory, "updates", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var target = installation ?? throw new PlatformNotSupportedException();
+            if (File.Exists(InstallationManifest))
+                throw new InvalidOperationException("Use a launcher update to replace RPCS3 in an installed copy. Standalone RPCS3 updates are available in portable copies.");
+            var archive = Path.Combine(folder, update.Name);
+            Rpcs3UpdateStatus.Text = "Downloading official RPCS3 archive…";
+            await GitHubAssetDownload.DownloadAsync(releaseHttp, update, archive);
+            Rpcs3UpdateStatus.Text = "Applying RPCS3 update…";
+            await Emulator.WhileStoppedAsync(async () =>
+            {
+                var backup = await Task.Run(() => new Rpcs3ReleaseInstaller().ApplyAsync(update, archive, target.DataDirectory));
+                Rpcs3UpdateStatus.Text = $"RPCS3 updated. Original installation retained at {backup}.";
+            });
+            rpcs3Update = null;
+            ApplyRpcs3UpdateButton.IsVisible = false;
+        }
+        catch (Exception error)
+        {
+            Rpcs3UpdateStatus.Text = $"RPCS3 update failed: {error.Message}";
+        }
+        finally
+        {
+            applyingRpcs3Update = false;
+            CheckRpcs3UpdateButton.IsEnabled = ApplyRpcs3UpdateButton.IsEnabled = ApplyLauncherUpdateButton.IsEnabled = true;
+            if (Directory.Exists(folder))
+            {
+                try { Directory.Delete(folder, recursive: true); }
+                catch (IOException error) { Rpcs3UpdateStatus.Text += $" Cleanup failed: {error.Message}"; }
+                catch (UnauthorizedAccessException error) { Rpcs3UpdateStatus.Text += $" Cleanup failed: {error.Message}"; }
+            }
+        }
+    }
+
     private async void ApplyLauncherUpdate(object? sender, RoutedEventArgs args)
     {
-        if (launcherUpdate is not { } update || launcherUpdateDownload is not null || closingDownloads)
+        if (launcherUpdate is not { } update || launcherUpdateDownload is not null || applyingRpcs3Update || closingDownloads)
             return;
         using var cancellation = new CancellationTokenSource();
         launcherUpdateDownload = cancellation;
@@ -203,6 +280,7 @@ public sealed partial class MainWindow : Window
                 directory = null; // Setup is still using its executable.
                 IsEnabled = false;
                 Close();
+                return Task.CompletedTask;
             });
         }
         catch (Exception error)

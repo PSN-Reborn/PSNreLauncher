@@ -10,7 +10,7 @@ public sealed class ReleaseCatalog(HttpClient http)
     private const string Rpcs3Repository = "RPCS3/rpcs3-binaries-win";
 
     public Task<ReleaseAsset?> CheckLauncherAsync(Version installed, CancellationToken cancellationToken = default) =>
-        CheckAsync(LauncherRepository, tag => TryReleaseVersion(tag, out var version) && version > Normalize(installed),
+        CheckAsync(LauncherRepository, tag => TryReleaseVersion(tag, out var version) && version.CompareTo(Normalize(installed)) > 0,
             name => name == "PSN-Reborn-Setup-x64.exe", cancellationToken);
 
     public Task<ReleaseAsset?> CheckRpcs3Async(string installedTag, CancellationToken cancellationToken = default) =>

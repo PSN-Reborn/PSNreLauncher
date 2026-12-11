@@ -9,7 +9,7 @@ namespace PSNReborn.Core.Updates;
 /// </summary>
 public sealed class Rpcs3UpdateTransaction
 {
-    private const string ManifestName = "distribution-files.json";
+    internal const string ManifestName = "distribution-files.json";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly Action<string>? afterSwap;
 
@@ -100,7 +100,7 @@ public sealed class Rpcs3UpdateTransaction
                 throw new InvalidDataException($"Invalid ownership hash: {entry.Key}");
             var relative = entry.Key.Replace('\\', '/');
             var topLevel = relative.Split('/', 2)[0];
-            if (UserDataNames.Contains(topLevel) || !files.TryAdd(relative, entry.Value))
+            if (IsReservedName(topLevel) || !files.TryAdd(relative, entry.Value))
                 throw new InvalidDataException($"Invalid ownership entry: {entry.Key}");
         }
         if (!files.ContainsKey("rpcs3.exe"))
@@ -170,7 +170,7 @@ public sealed class Rpcs3UpdateTransaction
 
     private static string RelativePath(string root, string path) => Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
 
-    private static string SafePath(string root, string relative)
+    internal static string SafePath(string root, string relative)
     {
         ValidateRelativePath(relative);
         var full = Path.GetFullPath(Path.Combine(root, relative.Replace('\\', '/')));
@@ -201,6 +201,8 @@ public sealed class Rpcs3UpdateTransaction
         await using var stream = File.OpenRead(path);
         return Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken));
     }
+
+    internal static bool IsReservedName(string name) => UserDataNames.Contains(name);
 
     private static readonly HashSet<string> UserDataNames = new(StringComparer.OrdinalIgnoreCase)
     {
