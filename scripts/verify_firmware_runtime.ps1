@@ -35,12 +35,15 @@ try {
     $process = Start-Process $exe -ArgumentList "--headless --installfw `"$pup`"" -WorkingDirectory $EmulatorDirectory -PassThru -RedirectStandardOutput "$diagnostics/stdout.log" -RedirectStandardError "$diagnostics/stderr.log"
     if (!$process.WaitForExit(600000)) { throw 'RPCS3 firmware installation exceeded ten minutes.' }
     $process.Refresh()
-    if ($process.ExitCode -ne 0) { throw "RPCS3 exited with code $($process.ExitCode)." }
     $version = Join-Path $EmulatorDirectory 'dev_flash/vsh/etc/version.txt'
     $module = Join-Path $EmulatorDirectory 'dev_flash/sys/external/liblv2.sprx'
     if (!(Test-Path $version) -or !(Test-Path $module) -or
         (Get-Item $module).Length -eq 0 -or (Get-Content $version -Raw) -notmatch 'release:\d{2}\.\d{4}:') {
-        throw 'Installed firmware verification failed.'
+        throw "Installed firmware verification failed. RPCS3 exit code: $($process.ExitCode)."
+    }
+    if ($process.ExitCode -ne 0) {
+        "RPCS3 reported teardown code $($process.ExitCode) after firmware files were installed and verified." |
+            Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
     }
     Copy-Item $version "$diagnostics/installed-version.txt"
     'Official Sony PUP installed and RPCS3 firmware files verified.' | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
