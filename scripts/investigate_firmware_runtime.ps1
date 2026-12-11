@@ -46,7 +46,7 @@ foreach ($directory in @($official, $packaged, "$Root/launcher/PSN-Reborn/rpcs3"
   } | Export-Csv "$report/$label-files.csv" -NoTypeInformation
 }
 
-function Run-Scenario([string]$Name, [string]$Directory, [string[]]$Arguments = @('--headless', '--installfw')) {
+function Run-Scenario([string]$Name, [string]$Directory, [string[]]$Arguments = @('--headless', '--installfw', '__PUP__')) {
   $scenario = Join-Path $report $Name
   New-Item -ItemType Directory -Force "$scenario/log" | Out-Null
   New-Item -ItemType Directory -Force "$scenario/home" | Out-Null
@@ -57,7 +57,8 @@ function Run-Scenario([string]$Name, [string]$Directory, [string[]]$Arguments = 
   New-Item -ItemType Directory -Force "$Directory/log" | Out-Null
   $argumentList = @($Arguments | ForEach-Object { if ($_ -eq '__PUP__') { $pup } else { $_ } })
   $argumentList | ConvertTo-Json | Set-Content "$scenario/arguments.json"
-  $process = Start-Process $exe -ArgumentList $argumentList -WorkingDirectory $Directory -PassThru -RedirectStandardOutput "$scenario/stdout.log" -RedirectStandardError "$scenario/stderr.log"
+  $commandLine = ($argumentList | ForEach-Object { '"' + $_ + '"' }) -join ' '
+  $process = Start-Process $exe -ArgumentList $commandLine -WorkingDirectory $Directory -PassThru -RedirectStandardOutput "$scenario/stdout.log" -RedirectStandardError "$scenario/stderr.log"
   $modules = @{}
   $watch = [Diagnostics.Stopwatch]::StartNew()
   while (!$process.WaitForExit(100)) {
