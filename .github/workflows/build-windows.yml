@@ -69,6 +69,9 @@ jobs:
       - name: Verify package
         if: github.event_name != 'pull_request'
         run: powershell -File scripts/verify_package.ps1 -PackageDirectory dist
+      - name: Verify RPCS3 transactional update
+        if: github.event_name != 'pull_request'
+        run: ./scripts/smoke_rpcs3_update.ps1
       - name: Build self-contained Setup.exe
         if: github.event_name != 'pull_request'
         run: ./scripts/build_installer.ps1
