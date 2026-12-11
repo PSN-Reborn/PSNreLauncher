@@ -23,6 +23,49 @@ $upgrade = Start-Process $setup -ArgumentList "--upgrade `"$target`"" -Wait -Pas
 Get-Content "$env:RUNNER_TEMP/upgrade-error.log"
 if ($upgrade.ExitCode -ne 0) { throw "Upgrade failed: $($upgrade.ExitCode)" }
 if ((Get-Content "$target/rpcs3/dev_hdd0/home/00000001/savedata/preserve.txt") -ne 'User save sentinel') { throw 'Upgrade altered user data.' }
+if ($LauncherName -eq 'PSNReborn.Desktop.exe') {
+    function Wait-LauncherWindow($process) {
+        $deadline = [Diagnostics.Stopwatch]::StartNew()
+        do {
+            $process.Refresh()
+            if ($process.HasExited) { throw "Launcher exited early: $($process.ExitCode)" }
+            if ($process.MainWindowTitle -eq 'PSN Reborn') { return }
+            Start-Sleep -Milliseconds 200
+        } while ($deadline.ElapsedMilliseconds -lt 30000)
+        throw 'Installed launcher window did not open.'
+    }
+
+    $launcherPath = Join-Path $target $LauncherName
+    $launcher = Start-Process $launcherPath -WorkingDirectory $target -PassThru
+    try {
+        Wait-LauncherWindow $launcher
+        $handoff = Start-Process $setup -ArgumentList "--upgrade-after-exit `"$target`" $($launcher.Id)" -PassThru
+        try {
+            if ($handoff.WaitForExit(1500)) { throw 'Update setup did not wait for the launcher.' }
+            if (!$launcher.CloseMainWindow() -or !$launcher.WaitForExit(15000) -or $launcher.ExitCode -ne 0) {
+                throw 'Launcher did not close cleanly for update.'
+            }
+            if (!$handoff.WaitForExit(60000) -or $handoff.ExitCode -ne 0) { throw 'Update handoff failed.' }
+            $restarted = @(Get-Process -Name 'PSNReborn.Desktop' | Where-Object { $_.Path -eq $launcherPath })
+            if ($restarted.Count -ne 1) { throw 'Update setup did not restart exactly one launcher.' }
+            try {
+                Wait-LauncherWindow $restarted[0]
+                if (!$restarted[0].CloseMainWindow() -or !$restarted[0].WaitForExit(15000) -or $restarted[0].ExitCode -ne 0) {
+                    throw 'Updated launcher did not close cleanly.'
+                }
+            } finally { $restarted[0].Dispose() }
+        } finally { $handoff.Dispose() }
+    } finally { $launcher.Dispose() }
+    if ((Get-Content "$target/rpcs3/dev_hdd0/home/00000001/savedata/preserve.txt") -ne 'User save sentinel') {
+        throw 'Update handoff altered user data.'
+    }
+    foreach ($entry in (Get-Content "$target/installation.json" -Raw | ConvertFrom-Json).Files) {
+        if ((Get-FileHash -LiteralPath (Join-Path $target $entry.Path) -Algorithm SHA256).Hash -ne $entry.Sha256) {
+            throw "Update handoff ownership mismatch: $($entry.Path)"
+        }
+    }
+    Write-Output 'Setup handoff waited for launcher exit, upgraded, restarted launcher, and preserved saves and ownership.'
+}
 # A locked owned file must force rollback after earlier files have moved.
 $before = Get-Content "$target/installation.json" -Raw | ConvertFrom-Json
 $locked = [IO.File]::Open((Join-Path $target $before.Files[-1].Path), 'Open', 'Read', 'Read')
