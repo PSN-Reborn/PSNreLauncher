@@ -260,4 +260,14 @@ LZMA2 limit to 256 MiB only after archive digest verification.
 Earlier run `48881983755` downloaded the pinned RPCS3 and created the ZIP,
 then stopped in the verifier because PowerShell treated `-and` as a
 `Test-Path` parameter. The current verifier uses an explicit `-RequireSetup`
-switch and verifies both checksums in the final packaging step.
+ switch and verifies both checksums in the final packaging step.
+
+Run [48889105719](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48889105719)
+passed all three build/test jobs. Windows job `150350667129` passed 45 core tests
+and separately applied the pinned official 7z to the staged portable layout,
+checking Unicode save retention in the updated tree and backup. Windows artifact
+`16576335884` passed distribution checks; ZIP SHA-256
+`B04ACB6A66DB9D2F44B6D43352A2FD417402854FFA0EBB73D5AEF6E47BAA3BAD`.
+This exercised a same-build archive replacement, not a live version change.
+Onboarding now requires detected firmware files before completion, with a
+separate defer action. Interactive acceptance remains open.

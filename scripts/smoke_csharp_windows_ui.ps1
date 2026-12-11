@@ -26,5 +26,20 @@ function Test-Window([string]$Executable, [string]$Title) {
 $root = (Resolve-Path -LiteralPath $PackageDirectory).Path
 $extract = Join-Path $env:RUNNER_TEMP ('PSN UI ' + [char]0x6D4B + [char]0x8BD5 + ' ' + [guid]::NewGuid().ToString('N'))
 Expand-Archive -LiteralPath (Join-Path $root 'PSN-Reborn-Windows-x64.zip') -DestinationPath $extract
-Test-Window (Join-Path $extract 'PSN-Reborn/PSNReborn.Desktop.exe') 'PSN Reborn'
-Test-Window (Join-Path $root 'PSN-Reborn-Setup-x64.exe') 'Install PSN Reborn'
+try {
+    Test-Window (Join-Path $extract 'PSN-Reborn/PSNReborn.Desktop.exe') 'PSN Reborn'
+    Test-Window (Join-Path $root 'PSN-Reborn-Setup-x64.exe') 'Install PSN Reborn'
+
+    $emulator = Join-Path $extract 'PSN-Reborn/rpcs3'
+    $rpcs3 = Start-Process -FilePath (Join-Path $emulator 'rpcs3.exe') -WorkingDirectory $emulator `
+        -ArgumentList '--version' -PassThru
+    try {
+        if (!$rpcs3.WaitForExit(30000)) { throw 'Packaged RPCS3 version command timed out.' }
+        if ($rpcs3.ExitCode -ne 0) { throw "Packaged RPCS3 version command exited with code $($rpcs3.ExitCode)." }
+        Write-Output 'Packaged RPCS3 version command exited with code 0 from a Unicode path.'
+    } finally {
+        $rpcs3.Dispose()
+    }
+} finally {
+    Remove-Item -LiteralPath $extract -Recurse -Force
+}
