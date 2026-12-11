@@ -86,6 +86,7 @@ public sealed partial class MainWindow : Window
         if (!model.SetupComplete)
             model.Navigate("Setup");
         ApplyTheme();
+        RestoreAccount();
         await model.RefreshAsync();
     });
 
@@ -205,6 +206,30 @@ public sealed partial class MainWindow : Window
     }
 
     private string InstallationManifest => Path.Combine(AppContext.BaseDirectory, "installation.json");
+    private string AccountPath => Path.Combine(supportDirectory, "account.dpapi");
+
+    private void RestoreAccount()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+        try
+        {
+            var saved = new WindowsAccountStore(AccountPath).Load();
+            if (saved is null)
+                return;
+            var restored = new PsnServerClient(accountHttp, saved.ServerAddress);
+            restored.RestoreSession(saved.Session);
+            account = restored;
+            ServerAddress.Text = restored.ServerAddress.AbsoluteUri;
+            RememberAccount.IsChecked = true;
+            AccountStatus.Text = "Saved session loaded. Refresh profile to connect.";
+            UpdateAccountControls();
+        }
+        catch (Exception error)
+        {
+            AccountStatus.Text = $"Could not restore saved session: {error.Message}";
+        }
+    }
 
     private PsnServerClient ConnectServer()
     {
@@ -238,6 +263,7 @@ public sealed partial class MainWindow : Window
     {
         var profile = await (account ?? throw new InvalidOperationException("Sign in first.")).GetProfileAsync();
         AccountStatus.Text = $"Signed in as {profile.GetProperty("display_name").GetString()} ({profile.GetProperty("online_id").GetString()}).";
+        ProfileDescription.Text = profile.GetProperty("description").GetString();
     }
 
     private async void SignOut(object? sender, RoutedEventArgs args) => await RunAccountActionAsync(async () =>
@@ -251,6 +277,7 @@ public sealed partial class MainWindow : Window
     private async Task RunAccountActionAsync(Func<Task> action)
     {
         AccountControls.IsEnabled = false;
+        var previousSession = account?.Session;
         try
         {
             await action();
@@ -261,14 +288,37 @@ public sealed partial class MainWindow : Window
         }
         finally
         {
-            var signedIn = account?.IsSignedIn == true;
-            ServerAddress.IsReadOnly = signedIn;
-            AccountEmail.IsVisible = AccountPassword.IsVisible = SignInButton.IsVisible = !signedIn;
-            ProfileButton.IsVisible = SignOutButton.IsVisible = signedIn;
-            if (!signedIn)
-                account = null;
-            AccountControls.IsEnabled = true;
+            try
+            {
+                if (OperatingSystem.IsWindows() && previousSession != account?.Session)
+                {
+                    var saved = RememberAccount.IsChecked == true && account?.Session is { } session
+                        ? new WindowsAccountStore.SavedAccount(account.ServerAddress, session)
+                        : null;
+                    new WindowsAccountStore(AccountPath).Save(saved);
+                }
+            }
+            catch (Exception error)
+            {
+                AccountStatus.Text += $" Could not update saved session: {error.Message}";
+            }
+            UpdateAccountControls();
         }
+    }
+
+    private void UpdateAccountControls()
+    {
+        var signedIn = account?.IsSignedIn == true;
+        ServerAddress.IsReadOnly = signedIn;
+        RememberAccount.IsEnabled = !signedIn;
+        AccountEmail.IsVisible = AccountPassword.IsVisible = SignInButton.IsVisible = !signedIn;
+        ProfileButton.IsVisible = SignOutButton.IsVisible = signedIn;
+        if (!signedIn)
+        {
+            account = null;
+            ProfileDescription.Text = null;
+        }
+        AccountControls.IsEnabled = true;
     }
 
     private async void CheckRpcs3Update(object? sender, RoutedEventArgs args)

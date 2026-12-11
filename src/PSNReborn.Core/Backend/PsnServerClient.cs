@@ -6,12 +6,26 @@ using System.Text.Json;
 
 namespace PSNReborn.Core.Backend;
 
+public sealed record PsnServerSession(string AccessToken, string RefreshToken, DateTimeOffset ExpiresAt)
+{
+    public override string ToString() => nameof(PsnServerSession);
+}
+
 public sealed class PsnServerClient(HttpClient http, Uri baseUri)
 {
     private readonly Uri root = Normalize(baseUri);
     private PsnServerSession? session;
 
     public bool IsSignedIn => session is not null;
+    public Uri ServerAddress => root;
+    public PsnServerSession? Session => session;
+
+    public void RestoreSession(PsnServerSession saved)
+    {
+        if (string.IsNullOrWhiteSpace(saved.AccessToken) || string.IsNullOrWhiteSpace(saved.RefreshToken))
+            throw new InvalidDataException("Saved PSNserver session is invalid.");
+        session = saved;
+    }
 
     public async Task<bool> IsReadyAsync(CancellationToken cancellationToken = default)
     {
@@ -44,7 +58,8 @@ public sealed class PsnServerClient(HttpClient http, Uri baseUri)
             return;
         await RefreshIfExpiredAsync(cancellationToken);
         using var response = await SendJsonAsync(HttpMethod.Post, "v1/auth/logout", null, true, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        if (response.StatusCode != HttpStatusCode.Unauthorized)
+            response.EnsureSuccessStatusCode();
         session = null;
     }
 
@@ -52,6 +67,8 @@ public sealed class PsnServerClient(HttpClient http, Uri baseUri)
     {
         await RefreshIfExpiredAsync(cancellationToken);
         using var response = await SendJsonAsync(HttpMethod.Get, "v1/profile", null, true, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+            session = null;
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: cancellationToken);
     }
@@ -85,5 +102,4 @@ public sealed class PsnServerClient(HttpClient http, Uri baseUri)
         ? new Uri(uri.AbsoluteUri.TrimEnd('/') + "/")
         : throw new ArgumentException("PSNserver requires HTTPS, or HTTP on loopback, without credentials, query, or fragment.", nameof(uri));
 
-    private sealed record PsnServerSession(string AccessToken, string RefreshToken, DateTimeOffset ExpiresAt);
 }
