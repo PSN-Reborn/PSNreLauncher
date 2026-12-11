@@ -40,6 +40,37 @@ try {
       (Get-Content "$install/dev_hdd0/home/00000001/exdata/license.rap") -ne 'user license') {
     throw 'Failed update damaged original installation.'
   }
+  # Intercept only the filesystem operation in this test scope, not production
+  # validation. Corrupt the replacement after the real directory rename.
+  $originalHashes = @{}
+  foreach ($file in Get-ChildItem -LiteralPath $install -File -Recurse -Force) {
+    $originalHashes[$file.FullName.Substring($install.Length + 1)] = (Get-FileHash -LiteralPath $file.FullName).Hash
+  }
+  function Move-Item {
+    param([string]$LiteralPath, [string]$Destination)
+    Microsoft.PowerShell.Management\Move-Item -LiteralPath $LiteralPath -Destination $Destination
+    if ((Split-Path -Leaf $LiteralPath) -like '.rpcs3-stage-*') {
+      Set-Content -LiteralPath (Join-Path $Destination 'rpcs3.exe') -Value 'corrupted after swap'
+    }
+  }
+  $rolledBack = $false
+  try {
+    try { & "$PSScriptRoot/apply_rpcs3_update.ps1" -Archive $archive -ExpectedSha256 $digest -EmulatorDirectory $install }
+    catch {
+      if ($_.Exception.Message -notlike 'RPCS3 post-swap integrity check failed:*') { throw }
+      $rolledBack = $true
+    }
+  } finally { Remove-Item Function:\Move-Item }
+  if (!$rolledBack) { throw 'Post-swap corruption was not rejected.' }
+  $restored = @(Get-ChildItem -LiteralPath $install -File -Recurse -Force)
+  if ($restored.Count -ne $originalHashes.Count) { throw 'Rollback changed file count.' }
+  foreach ($file in $restored) {
+    $relative = $file.FullName.Substring($install.Length + 1)
+    if ((Get-FileHash -LiteralPath $file.FullName).Hash -ne $originalHashes[$relative]) {
+      throw "Rollback did not restore original bytes: $relative"
+    }
+  }
+  'Post-swap corruption rejected; original executable, ownership manifest and user data restored byte-for-byte.'
   'RPCS3 transactional update smoke passed.'
 } finally {
   if (Test-Path $root) { Remove-Item $root -Recurse -Force }

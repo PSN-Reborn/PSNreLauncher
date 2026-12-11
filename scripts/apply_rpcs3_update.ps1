@@ -92,11 +92,22 @@ try {
       throw "User data copy verification failed: $relative"
     }
   }
+  $stagedHashes = @{}
+  foreach ($file in Get-ChildItem -LiteralPath $stage -Recurse -File -Force) {
+    $stagedHashes[$file.FullName.Substring($stage.Length + 1)] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+  }
   Move-Item -LiteralPath $root -Destination $backup
   $oldMoved = $true
   Move-Item -LiteralPath $stage -Destination $root
   $swapped = $true
   if (!(Test-Path -LiteralPath (Join-Path $root 'rpcs3.exe'))) { throw 'RPCS3 update validation failed.' }
+  foreach ($relative in $stagedHashes.Keys) {
+    $installed = Join-Path $root $relative
+    if (!(Test-Path -LiteralPath $installed -PathType Leaf) -or
+        (Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash -ne $stagedHashes[$relative]) {
+      throw "RPCS3 post-swap integrity check failed: $relative"
+    }
+  }
   # Retain the complete original directory, including firmware and settings.
   # Backup cleanup is separate from committing or rolling back an update.
   "Original RPCS3 retained at: $backup"
