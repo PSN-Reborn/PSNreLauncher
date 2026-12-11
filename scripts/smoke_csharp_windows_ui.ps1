@@ -76,15 +76,22 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
         $null = Find-Control $window $button 'Finish setup'
         Invoke-LauncherButton $window 'Finish setup'
         $null = Find-Control $window ([Windows.Automation.ControlType]::Text) 'Install firmware before finishing setup.'
+        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-setup.png')
         Invoke-LauncherButton $window 'Set up later'
         $null = Find-Control $window $button 'Browse games'
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-home.png')
         Invoke-LauncherButton $window 'Games'
         $null = Find-Control $window $button 'Import PKG / ISO / RAP'
+        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-games.png')
         Invoke-LauncherButton $window 'Firmware'
         $null = Find-Control $window $button 'Download from Sony'
+        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-firmware.png')
         Invoke-LauncherButton $window 'Downloads'
         $null = Find-Control $window $button 'Choose destination and download'
+        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-downloads.png')
+        Invoke-LauncherButton $window 'Settings'
+        $null = Find-Control $window ([Windows.Automation.ControlType]::Text) 'Settings'
+        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-settings.png')
         Invoke-LauncherButton $window 'About'
         $null = Find-Control $window $button 'Open project page'
         if (![PsnSmoke.WindowPlacement]::MoveWindow($handle, 0, 0, 700, 550, $true)) {

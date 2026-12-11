@@ -175,23 +175,34 @@ jobs:
           sha256sum --check --strict checksums.txt
           cat checksums.txt >> "$GITHUB_STEP_SUMMARY"
   flutter-parity:
-    if: github.event_name != 'pull_request'
+    if: always() && github.event_name != 'pull_request'
     needs: verify
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: f9d8d53233edab07b6d5c19a3d04c316a65550d5
+          path: flutter-reference
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.5'
           channel: stable
           cache: true
       - name: Capture archived Flutter reference screens
-        working-directory: apps/launcher
+        working-directory: flutter-reference/apps/launcher
         shell: pwsh
         run: |
           $env:PSN_PARITY_SCREENSHOTS = "$env:RUNNER_TEMP/flutter-parity"
+          Copy-Item ../../../scripts/flutter_parity_screenshots.dart test/parity_screenshots_test.dart
           flutter pub get --enforce-lockfile
-          flutter test ../../scripts/flutter_parity_screenshots.dart
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          flutter test test/parity_screenshots_test.dart
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flutter-parity-reference
+          path: ${{ runner.temp }}/flutter-parity/*.png
       - uses: actions/download-artifact@v4
         with:
           name: rewrite-ui
@@ -209,7 +220,3 @@ jobs:
             finally { $image.Dispose() }
           }
           "Flutter reference screenshots: $($flutter.Count); Avalonia screenshots: $($avalonia.Count)" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
-      - uses: actions/upload-artifact@v4
-        with:
-          name: flutter-parity-reference
-          path: ${{ runner.temp }}/flutter-parity/*.png

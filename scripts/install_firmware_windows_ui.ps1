@@ -39,7 +39,7 @@ try {
     $welcome = Find-Rpcs3Control $desktop 'Welcome to RPCS3' $type::Window
     $agreement = Find-Rpcs3Control $welcome 'I have read the Quickstart guide' $type::CheckBox
     $agreement.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
-    Invoke-Control (Find-Rpcs3Control $welcome 'OK' $type::Button)
+    Invoke-Control (Find-Rpcs3Control $welcome 'Continue' $type::Button)
 
     $fileMenu = Find-Rpcs3Control $desktop 'File' $type::MenuItem
     $pattern = $null
