@@ -97,10 +97,21 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
     $emulator = Join-Path $extract 'PSN-Reborn/rpcs3'
     $stdout = Join-Path $extract 'rpcs3-stdout.log'
     $stderr = Join-Path $extract 'rpcs3-stderr.log'
-    $rpcs3 = Start-Process -FilePath (Join-Path $emulator 'rpcs3.exe') -WorkingDirectory $emulator `
-        -ArgumentList '--headless', '--version' -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+    $start = New-Object Diagnostics.ProcessStartInfo
+    $start.FileName = Join-Path $emulator 'rpcs3.exe'
+    $start.WorkingDirectory = $emulator
+    $start.Arguments = '--headless --version'
+    $start.UseShellExecute = $false
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $rpcs3 = [Diagnostics.Process]::Start($start)
+    $output = $rpcs3.StandardOutput.ReadToEndAsync()
+    $errors = $rpcs3.StandardError.ReadToEndAsync()
     if (!$rpcs3.WaitForExit(30000)) { throw "Packaged RPCS3 version command timed out (PID $($rpcs3.Id))." }
-    Get-Content -LiteralPath $stdout, $stderr
+    if (![Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]@($output, $errors), 5000)) {
+        throw 'Packaged RPCS3 did not close its output streams.'
+    }
+    Write-Output $output.Result $errors.Result
     if ($rpcs3.ExitCode -ne 0) { throw "Packaged RPCS3 version command exited with code $($rpcs3.ExitCode)." }
     Write-Output 'Packaged RPCS3 version command exited with code 0 from a Unicode path.'
 } finally {
