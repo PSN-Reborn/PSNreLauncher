@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 class IsoImportService {
-  Future<Directory> import(File source, Directory library) async {
+  Future<Directory> importDisc(File source, Directory library) async {
     if (!Platform.isWindows) throw UnsupportedError('ISO import requires Windows.');
     await library.create(recursive: true);
-    final stage = await Directory('${library.path}/disc-').createTemp();
+    final stage = await library.createTemp('disc-');
     try {
       final script = r'''
 $ErrorActionPreference = 'Stop'

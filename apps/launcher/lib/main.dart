@@ -408,7 +408,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           await emulator.importLicense(file);
           importMessage = 'License added for RPCS3 user 00000001.';
         case 'iso':
-          await IsoImportService().import(file, Directory('${emulator.root.path}/games'));
+          await IsoImportService().importDisc(file, Directory('${emulator.root.path}/games'));
           importMessage = 'Disc imported. Games refreshed below.';
         default:
           throw const FormatException('Choose a PKG, ISO or RAP file.');
