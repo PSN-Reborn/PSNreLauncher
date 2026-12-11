@@ -45,8 +45,29 @@ Future<void> main() async {
   );
 }
 
-class PsnApp extends StatelessWidget {
+class PsnApp extends ConsumerStatefulWidget {
   const PsnApp({super.key});
+
+  @override
+  ConsumerState<PsnApp> createState() => _PsnAppState();
+}
+
+class _PsnAppState extends ConsumerState<PsnApp> {
+  late ThemeMode themeMode;
+
+  @override
+  void initState() {
+    super.initState();
+    themeMode = _themeMode(ref.read(settingsProvider).themeMode);
+  }
+
+  static ThemeMode _themeMode(String value) {
+    return switch (value) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +75,7 @@ class PsnApp extends StatelessWidget {
       title: 'PSN Reborn',
       theme: psnTheme(Brightness.light),
       darkTheme: psnTheme(Brightness.dark),
-      themeMode: ThemeMode.dark,
+      themeMode: themeMode,
       routerConfig: GoRouter(
         initialLocation: '/',
         routes: [
@@ -63,6 +84,11 @@ class PsnApp extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> setThemeMode(String value) async {
+    await ref.read(settingsProvider).setThemeMode(value);
+    if (mounted) setState(() => themeMode = _themeMode(value));
   }
 }
 
@@ -392,16 +418,38 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 }
 
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
     return ListView(
       padding: const EdgeInsets.all(40),
       children: [
         Text('Settings', style: Theme.of(context).textTheme.displaySmall),
         const SizedBox(height: 24),
+        ExpressiveCard(
+          child: ListTile(
+            leading: const Icon(Icons.palette_rounded),
+            title: const Text('Appearance'),
+            subtitle: Text('Theme: ${settings.themeMode}'),
+            trailing: DropdownButton<String>(
+              value: settings.themeMode,
+              items: const [
+                DropdownMenuItem(value: 'system', child: Text('System')),
+                DropdownMenuItem(value: 'light', child: Text('Light')),
+                DropdownMenuItem(value: 'dark', child: Text('Dark')),
+              ],
+              onChanged: (value) async {
+                if (value == null) return;
+                final state = context.findAncestorStateOfType<_PsnAppState>();
+                await settings.setThemeMode(value);
+                state?.setState(() => state.themeMode = _PsnAppState._themeMode(value));
+              },
+            ),
+          ),
+        ),
         ExpressiveCard(
           child: ListTile(
             leading: const Icon(Icons.memory_rounded),
