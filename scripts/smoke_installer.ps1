@@ -36,14 +36,6 @@ if ($PreviousSetup) {
     if ($registration.DisplayVersion -ne '2.0.0' -or $registration.DisplayIcon -ne (Join-Path $target $LauncherName)) {
         throw 'Upgrade did not update Windows uninstall registration.'
     }
-    $shell = New-Object -ComObject WScript.Shell
-    foreach ($link in $links) {
-        $actualTarget = [IO.Path]::GetFullPath(($shell.CreateShortcut($link).TargetPath).Trim('"'))
-        $expectedTarget = [IO.Path]::GetFullPath((Join-Path $target $LauncherName))
-        if (![string]::Equals($actualTarget, $expectedTarget, [StringComparison]::OrdinalIgnoreCase)) {
-            throw "Upgrade shortcut target mismatch: $link points to '$actualTarget'."
-        }
-    }
     Write-Output 'Upgraded installed official v0.1.0 to packaged Avalonia 2.0.'
 }
 if ((Get-Content "$target/rpcs3/dev_hdd0/home/00000001/savedata/preserve.txt") -ne 'User save sentinel') { throw 'Upgrade altered user data.' }
@@ -60,6 +52,23 @@ if ($LauncherName -eq 'PSNReborn.Desktop.exe') {
     }
 
     $launcherPath = Join-Path $target $LauncherName
+    if ($PreviousSetup) {
+        foreach ($link in $links) {
+            $shortcutLauncher = Start-Process -FilePath $link -PassThru
+            try {
+                $null = $shortcutLauncher.Handle
+                Wait-LauncherWindow $shortcutLauncher
+                $expectedPath = [IO.Path]::GetFullPath($launcherPath)
+                if (![string]::Equals($shortcutLauncher.MainModule.FileName, $expectedPath, [StringComparison]::OrdinalIgnoreCase)) {
+                    throw "Shortcut launched the wrong executable: $link"
+                }
+                if (!$shortcutLauncher.CloseMainWindow() -or !$shortcutLauncher.WaitForExit(30000) -or $shortcutLauncher.ExitCode -ne 0) {
+                    throw "Launcher started from shortcut did not close cleanly: $link"
+                }
+            } finally { $shortcutLauncher.Dispose() }
+        }
+        Write-Output 'Migrated desktop and Start Menu shortcuts launched the updated executable.'
+    }
     $launcher = Start-Process $launcherPath -WorkingDirectory $target -PassThru
     try {
         Wait-LauncherWindow $launcher
