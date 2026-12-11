@@ -5,7 +5,7 @@ namespace PSNReborn.Core.Downloads;
 
 public enum DownloadState { Queued, Downloading, Completed, Cancelled, Failed }
 public sealed record DownloadTask(int Id, Uri Source, string Destination, DownloadState State, string? Error,
-    long Received = 0, long? Total = null, double BytesPerSecond = 0)
+    long Received = 0, long? Total = null, double BytesPerSecond = 0, Guid TransferId = default)
 {
     public bool CanCancel => State is DownloadState.Queued or DownloadState.Downloading;
     public bool CanRetry => Source.Scheme == Uri.UriSchemeHttps && Source.UserInfo.Length == 0 &&
@@ -49,8 +49,8 @@ public sealed class DownloadQueue : IAsyncDisposable
                 if (tasks.Count != 0)
                     throw new InvalidOperationException("Load download history before starting the queue.");
                 tasks.AddRange(restored.Select((task, index) => task.State is DownloadState.Queued or DownloadState.Downloading
-                    ? task with { Id = index, State = DownloadState.Cancelled, Error = "Interrupted by launcher shutdown. Retry to restart download." }
-                    : task with { Id = index }));
+                    ? task with { Id = index, State = DownloadState.Cancelled, BytesPerSecond = 0, Error = "Interrupted by launcher shutdown. Retry to continue download." }
+                    : task with { Id = index, BytesPerSecond = 0 }));
             }
             if (!existingHistory && restored.Length > 0)
                 await PersistAsync(overwrite: false);
@@ -101,7 +101,7 @@ public sealed class DownloadQueue : IAsyncDisposable
             ObjectDisposedException.ThrowIf(disposed, this);
             destination = Path.GetFullPath(destination);
             EnsureDestinationAvailable(destination);
-            queued = new DownloadTask(tasks.Count, source, destination, DownloadState.Queued, null);
+            queued = new DownloadTask(tasks.Count, source, destination, DownloadState.Queued, null, TransferId: Guid.NewGuid());
             tasks.Add(queued);
             worker ??= Task.Run(DrainAsync);
         }
@@ -138,7 +138,8 @@ public sealed class DownloadQueue : IAsyncDisposable
             if (!task.CanRetry)
                 throw new InvalidOperationException("Only failed or cancelled HTTPS downloads can be retried.");
             EnsureDestinationAvailable(task.Destination);
-            tasks[id] = task with { State = DownloadState.Queued, Error = null, Received = 0, Total = null, BytesPerSecond = 0 };
+            tasks[id] = task with { State = DownloadState.Queued, Error = null, BytesPerSecond = 0,
+                TransferId = task.TransferId == Guid.Empty ? Guid.NewGuid() : task.TransferId };
             worker ??= Task.Run(DrainAsync);
         }
         await PersistAsync();
@@ -177,7 +178,11 @@ public sealed class DownloadQueue : IAsyncDisposable
             });
             try
             {
-                var result = await client.DownloadAsync(task.Source, task.Destination, progress: progress, cancellationToken: cancellation.Token);
+                // Record the transfer ID before writing partial bytes to disk.
+                await PersistAsync();
+                var result = HistoryError is null
+                    ? await client.ResumeAsync(task.Source, task.Destination, task.TransferId, progress, cancellation.Token)
+                    : await client.DownloadAsync(task.Source, task.Destination, progress: progress, cancellationToken: cancellation.Token);
                 task = task with { State = DownloadState.Completed, Received = result.Bytes, Total = result.Bytes };
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
