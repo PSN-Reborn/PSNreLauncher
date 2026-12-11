@@ -3,8 +3,10 @@ using Xunit;
 
 namespace PSNReborn.Core.Tests;
 
-public sealed class Rpcs3Tests
+public sealed class Rpcs3Tests : IDisposable
 {
+    private readonly string root = Path.Combine(Path.GetTempPath(), "PSN RPCS3 テスト " + Guid.NewGuid());
+
     [Fact]
     public void PortableWindowsLayoutPreservesUnicodeRoot()
     {
@@ -25,28 +27,38 @@ public sealed class Rpcs3Tests
     [Fact]
     public async Task InvalidPackageIsRejectedBeforeProcessLaunch()
     {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-        Directory.CreateDirectory(Path.Combine(root, "rpcs3"));
-        var executable = Path.Combine(root, "rpcs3", "rpcs3.exe");
-        await File.WriteAllBytesAsync(executable, [0]);
+        Directory.CreateDirectory(root);
         var package = Path.Combine(root, "bad.pkg");
         await File.WriteAllBytesAsync(package, [1, 2, 3, 4]);
         var process = new Rpcs3Process(Rpcs3Installation.WindowsBundle(root), Path.Combine(root, "logs"));
         await Assert.ThrowsAsync<InvalidDataException>(() => process.InstallPackageAsync(package));
-        Directory.Delete(root, true);
     }
 
     [Fact]
     public async Task InvalidLicenseIsRejectedBeforeCopy()
     {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-        Directory.CreateDirectory(Path.Combine(root, "rpcs3"));
-        await File.WriteAllBytesAsync(Path.Combine(root, "rpcs3", "rpcs3.exe"), [0]);
+        Directory.CreateDirectory(root);
         var license = Path.Combine(root, "bad.rap");
         await File.WriteAllBytesAsync(license, [1]);
         var process = new Rpcs3Process(Rpcs3Installation.WindowsBundle(root), Path.Combine(root, "logs"));
         await Assert.ThrowsAsync<InvalidDataException>(() => process.ImportLicenseAsync(license));
-        Directory.Delete(root, true);
+    }
+
+    [Fact]
+    public async Task RealChildUsesWorkingDirectoryAndPreservesBothStreamsAndExitCode()
+    {
+        Directory.CreateDirectory(root);
+        var executable = OperatingSystem.IsWindows() ? Path.Combine(Environment.SystemDirectory, "cmd.exe") : "/bin/sh";
+        string[] arguments = OperatingSystem.IsWindows()
+            ? ["/d", "/c", "echo rpc-output>working.txt & echo rpc-error>&2 & exit /b 42"]
+            : ["-c", "echo rpc-output >working.txt; echo rpc-error >&2; exit 42"];
+        var process = new Rpcs3Process(new Rpcs3Installation(executable, root, root), Path.Combine(root, "logs"));
+        // File creation checks the real working directory without depending on console encoding.
+        var result = await process.RunAsync(arguments);
+        Assert.Equal(42, result.Code);
+        Assert.Equal("rpc-output", (await File.ReadAllTextAsync(Path.Combine(root, "working.txt"))).Trim());
+        Assert.Contains("rpc-error", await File.ReadAllTextAsync(result.StandardErrorPath));
+        Assert.True(File.Exists(result.StandardOutputPath));
     }
 
     [Theory]
@@ -56,5 +68,11 @@ public sealed class Rpcs3Tests
     public void NonzeroExitIsNeverSuccessful(int code, bool expected)
     {
         Assert.Equal(expected, new Rpcs3Exit(code, "out.log", "err.log").Successful);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(root))
+            Directory.Delete(root, recursive: true);
     }
 }

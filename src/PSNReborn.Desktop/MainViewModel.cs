@@ -8,6 +8,8 @@ namespace PSNReborn.Desktop;
 public sealed class MainViewModel : INotifyPropertyChanged
 {
     private readonly SettingsStore store;
+    private readonly string[] bundledGameRoots;
+    private readonly SemaphoreSlim settingsGate = new(1, 1);
     private LauncherSettings settings = new();
     private IReadOnlyList<GameEntry> allGames = [];
     private string page = "Home";
@@ -16,12 +18,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private bool scanning;
     private bool settingsLoaded;
 
-    public MainViewModel(SettingsStore store) => this.store = store;
+    public MainViewModel(SettingsStore store, params string[] bundledGameRoots)
+    {
+        this.store = store;
+        this.bundledGameRoots = bundledGameRoots;
+    }
     public event PropertyChangedEventHandler? PropertyChanged;
     public string Page => page;
     public bool IsHome => page == "Home";
     public bool IsGames => page == "Games";
     public bool IsSettings => page == "Settings";
+    public bool IsFirmware => page == "Firmware";
+    public bool IsWindowsBundle => OperatingSystem.IsWindows();
     public bool CanScan => settingsLoaded && !scanning;
     public string ThemeMode => settings.ThemeMode;
     public string ThemeDescription => $"Theme: {ThemeMode}";
@@ -52,6 +60,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Changed(nameof(IsHome));
         Changed(nameof(IsGames));
         Changed(nameof(IsSettings));
+        Changed(nameof(IsFirmware));
     }
 
     public void Report(string text)
@@ -65,9 +74,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         if (!settingsLoaded)
             throw new InvalidOperationException("Settings could not be loaded. Original preferences have been preserved.");
-        var next = settings with { ThemeMode = theme };
-        await store.SaveAsync(next);
-        settings = next;
+        await SaveSettingsAsync(current => current with { ThemeMode = theme });
         Changed(nameof(ThemeDescription));
     }
 
@@ -76,9 +83,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         if (!CanScan)
             return;
         var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-        var next = settings with { GameDirectories = settings.GameDirectories.Append(path).Distinct(comparer).ToArray() };
-        await store.SaveAsync(next);
-        settings = next;
+        await SaveSettingsAsync(current => current with
+        {
+            GameDirectories = current.GameDirectories.Append(path).Distinct(comparer).ToArray()
+        });
         await RefreshAsync();
     }
 
@@ -91,7 +99,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Report("Scanning game folders…");
         try
         {
-            var result = await GameLibrary.ScanAsync(settings.GameDirectories);
+            var result = await GameLibrary.ScanAsync(settings.GameDirectories.Concat(bundledGameRoots.Where(Directory.Exists)));
             allGames = result.Games;
             Report(result.Issues.Count == 0 ? "" : string.Join(Environment.NewLine, result.Issues.Select(issue => $"{issue.Path}: {issue.Message}")));
             Changed(nameof(Games));
@@ -101,6 +109,21 @@ public sealed class MainViewModel : INotifyPropertyChanged
             scanning = false;
             Changed(nameof(CanScan));
             Changed(nameof(IsLibraryEmpty));
+        }
+    }
+
+    private async Task SaveSettingsAsync(Func<LauncherSettings, LauncherSettings> change)
+    {
+        await settingsGate.WaitAsync();
+        try
+        {
+            var next = change(settings);
+            await store.SaveAsync(next);
+            settings = next;
+        }
+        finally
+        {
+            settingsGate.Release();
         }
     }
 
