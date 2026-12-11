@@ -68,7 +68,6 @@ void main() {
     final queue = DownloadQueue(service: service);
     addTearDown(queue.dispose);
     final task = queue.enqueue(uri, File('failed'));
-    await Future<void>.delayed(Duration.zero);
     service.started.single
         .completeError(const FileSystemException('Disk full'));
     await task.finished;

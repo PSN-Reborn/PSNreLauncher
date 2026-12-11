@@ -71,6 +71,9 @@ jobs:
       - name: Smoke test installation and uninstallation
         if: github.event_name != 'pull_request'
         run: ./scripts/smoke_installer.ps1
+      - name: Verify final distribution checksums
+        if: github.event_name != 'pull_request'
+        run: ./scripts/verify_package.ps1 -PackageDirectory dist
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:

@@ -144,10 +144,23 @@ internal static class Program
             ?? throw new IOException("Installation manifest is invalid.");
         if (!string.Equals(target, installation.Root, StringComparison.OrdinalIgnoreCase))
             throw new IOException("Installation manifest does not match destination.");
+        using (var registration = Registry.CurrentUser.OpenSubKey(RegistryPath))
+        {
+            if (!string.Equals(registration?.GetValue("InstallLocation") as string, target, StringComparison.OrdinalIgnoreCase))
+                throw new IOException("Installation registration does not match destination.");
+        }
+        foreach (var shortcut in installation.Shortcuts)
+        {
+            if (shortcut != ShortcutPath(Environment.SpecialFolder.DesktopDirectory) &&
+                shortcut != ShortcutPath(Environment.SpecialFolder.Programs))
+                throw new IOException("Unexpected shortcut in installation manifest.");
+        }
         // Preflight every manifest path before deleting any file.
         var files = installation.Files.Select(entry => (Entry: entry, Path: SafePath(target, entry.Path))).ToArray();
         foreach (var file in files)
         {
+            if (File.Exists(file.Path) && (File.GetAttributes(file.Path) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("Refusing removal of a reparse point.");
             var parent = Path.GetDirectoryName(file.Path);
             while (parent != null && parent.Length >= target.Length)
             {
@@ -167,9 +180,6 @@ internal static class Program
         }
         foreach (var shortcut in installation.Shortcuts)
         {
-            if (shortcut != ShortcutPath(Environment.SpecialFolder.DesktopDirectory) &&
-                shortcut != ShortcutPath(Environment.SpecialFolder.Programs))
-                throw new IOException("Unexpected shortcut in installation manifest.");
             if (File.Exists(shortcut)) File.Delete(shortcut);
         }
         Registry.CurrentUser.DeleteSubKeyTree(RegistryPath, false);
