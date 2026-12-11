@@ -37,16 +37,19 @@ class UpdateService {
     if (version == null || (currentVersion != null && version == currentVersion)) return null;
     final assets = (data['assets'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
     final asset = assets.cast<Map<String, dynamic>?>().firstWhere(
-      (item) => item?['name'] is String && (item!['name'] as String).toLowerCase().endsWith('.zip'),
+      (item) => item?['name'] is String && RegExp(r'_win64_[^/]+\.(7z|zip)$').hasMatch(item!['name'] as String),
       orElse: () => null,
     );
     final url = asset?['browser_download_url'] as String?;
     final digest = asset?['digest'] as String?;
     if (url == null || digest == null || !RegExp(r'^sha256:[0-9a-fA-F]{64}$').hasMatch(digest)) {
-      throw const FormatException('RPCS3 release lacks a verifiable ZIP asset.');
+      throw const FormatException('RPCS3 release lacks a verifiable Windows x64 archive.');
     }
     final uri = Uri.parse(url);
-    if (uri.scheme != 'https' || uri.host != 'github.com') throw const FormatException('Unexpected RPCS3 asset URL.');
+    if (uri.scheme != 'https' || uri.host != 'github.com' || uri.userInfo.isNotEmpty || uri.hasQuery ||
+        !uri.path.startsWith('/RPCS3/rpcs3-binaries-win/releases/download/$version/')) {
+      throw const FormatException('Unexpected RPCS3 asset URL.');
+    }
     return Rpcs3ReleaseInfo(version: version, assetUrl: uri, digest: digest.substring(7).toLowerCase());
   }
 
