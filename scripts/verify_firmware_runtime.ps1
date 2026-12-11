@@ -20,9 +20,7 @@ try {
     } | Select-Object -Unique)
     if ($urls.Count -ne 1) { throw 'Sony firmware link is missing or ambiguous.' }
     Set-Content "$diagnostics/source.txt" $urls[0]
-    # Sony currently publishes an HTTP link which redirects to its HTTPS CDN.
-    # Follow redirect, then validate downloaded PUP bytes before RPCS3 sees it.
-    Invoke-WebRequest $urls[0] -MaximumRedirection 5 -OutFile $pup
+    Invoke-WebRequest $urls[0] -MaximumRedirection 0 -OutFile $pup
     $stream = [IO.File]::OpenRead($pup)
     try {
         $magic = [byte[]]::new(8)
