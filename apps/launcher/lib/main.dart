@@ -15,6 +15,7 @@ import 'services/download_queue.dart';
 import 'downloads_page.dart';
 import 'firmware_page.dart';
 import 'services/update_service.dart';
+import 'services/iso_import_service.dart';
 
 final settingsProvider = Provider<SettingsService>((ref) {
   throw StateError('Settings provider was not initialized.');
@@ -115,6 +116,7 @@ class _ShellState extends ConsumerState<Shell> {
       const HomePage(),
       const LibraryPage(),
       DownloadsPage(queue: ref.watch(downloadQueueProvider)),
+      const SetupPage(),
       const SettingsPage(),
     ];
     return Scaffold(
@@ -126,14 +128,16 @@ class _ShellState extends ConsumerState<Shell> {
                 setState(() => selectedIndex = index),
             labelType: NavigationRailLabelType.all,
             leading:
-                const Padding(padding: EdgeInsets.all(16), child: BrandMark()),
+                 Padding(padding: const EdgeInsets.all(16), child: Image.asset('assets/psn_reborn_logo.png', width: 48, height: 48, semanticLabel: 'PSN Reborn')),
             destinations: const [
               NavigationRailDestination(
                   icon: Icon(Icons.home_rounded), label: Text('Home')),
               NavigationRailDestination(
-                  icon: Icon(Icons.grid_view_rounded), label: Text('Library')),
+                  icon: Icon(Icons.sports_esports_rounded), label: Text('Games')),
               NavigationRailDestination(
                   icon: Icon(Icons.download_rounded), label: Text('Downloads')),
+              NavigationRailDestination(
+                  icon: Icon(Icons.system_update_rounded), label: Text('Firmware')),
               NavigationRailDestination(
                   icon: Icon(Icons.settings_rounded), label: Text('Settings')),
             ],
@@ -305,7 +309,7 @@ class _StatusCard extends StatelessWidget {
           FilledButton.icon(
             onPressed: value.available ? () async => rpcs3.launch() : null,
             icon: const Icon(Icons.play_arrow_rounded),
-            label: const Text('Play'),
+            label: const Text('Open RPCS3'),
           ),
         ],
       ),
@@ -325,6 +329,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   List<GameEntry> games = [];
   bool scanning = false;
   bool playing = false;
+  bool importing = false;
+  String? importMessage;
   String? error;
 
   @override
@@ -369,12 +375,49 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   Future<void> refresh() async {
     setState(() => scanning = true);
     try {
-      final result = await GameLibraryService().scan(roots);
+      final emulator = ref.read(rpcs3Provider);
+      final result = await GameLibraryService().scan([
+        ...roots,
+        Directory('${emulator.dataDirectory.path}/game'),
+        Directory('${emulator.root.path}/games'),
+      ]);
       if (mounted) setState(() => games = result);
     } catch (failure) {
       if (mounted) setState(() => error = '$failure');
     } finally {
       if (mounted) setState(() => scanning = false);
+    }
+  }
+
+  Future<void> importFile() async {
+    final selected = await FilePicker.platform.pickFiles(
+      type: FileType.custom, allowedExtensions: ['pkg', 'iso', 'rap'],
+    );
+    final path = selected?.files.single.path;
+    if (path == null || !mounted) return;
+    setState(() { importing = true; error = null; importMessage = 'Importing…'; });
+    try {
+      final file = File(path);
+      final emulator = ref.read(rpcs3Provider);
+      switch (path.split('.').last.toLowerCase()) {
+        case 'pkg':
+          setState(() => importMessage = 'Complete installation in RPCS3, then close its window to refresh Games.');
+          await emulator.installPackage(file);
+          importMessage = 'RPCS3 closed. Installed games refreshed below.';
+        case 'rap':
+          await emulator.importLicense(file);
+          importMessage = 'License added for RPCS3 user 00000001.';
+        case 'iso':
+          await IsoImportService().import(file, Directory('${emulator.root.path}/games'));
+          importMessage = 'Disc imported. Games refreshed below.';
+        default:
+          throw const FormatException('Choose a PKG, ISO or RAP file.');
+      }
+      if (mounted) await refresh();
+    } catch (failure) {
+      if (mounted) setState(() { error = '$failure'; importMessage = null; });
+    } finally {
+      if (mounted) setState(() => importing = false);
     }
   }
 
@@ -384,19 +427,26 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       padding: const EdgeInsets.all(40),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Text('Library', style: Theme.of(context).textTheme.displaySmall),
+          Text('Games', style: Theme.of(context).textTheme.displaySmall),
           const Spacer(),
           IconButton(
-              onPressed: scanning ? null : refresh,
+              onPressed: scanning || importing ? null : refresh,
               icon: const Icon(Icons.refresh_rounded),
               tooltip: 'Refresh'),
           FilledButton.icon(
-              onPressed: scanning ? null : addDirectory,
+              onPressed: scanning || importing ? null : addDirectory,
               icon: const Icon(Icons.folder_open_rounded),
-              label: const Text('Add directory')),
+              label: const Text('Add folder')),
+          const SizedBox(width: 12),
+          FilledButton.icon(
+            onPressed: importing || playing || scanning ? null : importFile,
+            icon: const Icon(Icons.add_rounded), label: const Text('Add PKG / ISO / RAP'),
+          ),
         ]),
         const SizedBox(height: 24),
-        if (scanning) const LinearProgressIndicator(),
+        const Text('Add a game folder, install a PKG, import a decrypted ISO, or add a RAP license.'),
+        if (scanning || importing) const LinearProgressIndicator(),
+        if (importMessage != null) SelectableText(importMessage!),
         if (error != null) SelectableText(error!),
         Expanded(
           child: games.isEmpty
@@ -411,7 +461,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                             leading: const Icon(Icons.sports_esports_rounded),
                             title: Text(game.title),
                             trailing: FilledButton(
-                              onPressed: playing ? null : () => play(game),
+                              onPressed: playing || importing ? null : () => play(game),
                               child: const Text('Play'),
                             ),
                             subtitle:
@@ -467,10 +517,16 @@ class SettingsPage extends ConsumerWidget {
         ExpressiveCard(
           child: ListTile(
             leading: const Icon(Icons.memory_rounded),
-            title: const Text('RPCS3 and firmware'),
+            title: const Text('RPCS3 settings'),
             subtitle:
-                const Text('Manage emulator, game directories, and firmware'),
-            onTap: () => context.push('/setup'),
+                const Text('Open RPCS3, then choose Config for CPU, GPU, audio and controllers.'),
+            onTap: () async {
+              try {
+                await ref.read(rpcs3Provider).launch();
+              } catch (error) {
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+              }
+            },
           ),
         ),
         ExpressiveCard(

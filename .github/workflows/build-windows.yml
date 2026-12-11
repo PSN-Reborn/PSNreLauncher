@@ -29,6 +29,8 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+      - name: Generate launcher icon from supplied logo
+        run: ./scripts/set_launcher_icon.ps1
       - name: Install unzip for Flutter SDK cache setup
         shell: pwsh
         run: choco install unzip -y --no-progress

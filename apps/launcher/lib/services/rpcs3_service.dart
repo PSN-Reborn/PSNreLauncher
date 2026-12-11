@@ -61,10 +61,41 @@ class Rpcs3Service {
   }
 
   Future<void> launch({Directory? game}) async {
+    await _run(game == null ? <String>[] : await gameArguments(game));
+  }
+
+  Future<void> installPackage(File file) async {
+    final handle = await file.open();
+    try {
+      final magic = await handle.read(4);
+      if (magic.length != 4 || magic[0] != 0x7f || magic[1] != 0x50 ||
+          magic[2] != 0x4b || magic[3] != 0x47) {
+        throw const FormatException('Not a PS3 PKG package.');
+      }
+    } finally {
+      await handle.close();
+    }
+    await _run(['--installpkg', file.absolute.path]);
+  }
+
+  Future<void> importLicense(File source) async {
+    if (_busy) throw StateError('Close RPCS3 before importing licenses.');
+    final name = source.uri.pathSegments.last;
+    if (!RegExp(r'^[A-Za-z0-9_-]+\.rap$', caseSensitive: false).hasMatch(name) ||
+        await source.length() != 16) {
+      throw const FormatException('RAP licenses must contain exactly 16 bytes.');
+    }
+    final directory = Directory('${dataDirectory.path}/home/00000001/exdata');
+    await directory.create(recursive: true);
+    final target = File('${directory.path}/${name.substring(0, name.length - 4)}.rap');
+    if (await target.exists()) throw StateError('License already exists: $name');
+    await source.copy(target.path);
+  }
+
+  Future<void> _run(List<String> arguments) async {
     if (_busy) throw StateError('RPCS3 is already starting or running.');
     final exe = executable;
     if (exe == null) throw StateError('Bundled RPCS3 executable not found.');
-    final arguments = game == null ? <String>[] : await gameArguments(game);
     if (_busy) throw StateError('RPCS3 is already starting or running.');
     _busy = true;
     try {
