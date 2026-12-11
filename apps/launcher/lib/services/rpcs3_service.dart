@@ -163,7 +163,8 @@ class Rpcs3Service {
         await output;
       }
       if (code == -1073741515 || code == 3221225781) {
-        throw StateError('RPCS3 cannot start because a required DLL is missing. '
+        throw StateError(
+            'RPCS3 cannot start because a required DLL is missing. '
             'Install the current Vulkan runtime or GPU driver and Microsoft '
             'Visual C++ x64 Redistributable, then retry.');
       }
