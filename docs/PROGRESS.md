@@ -73,3 +73,16 @@ Source references: `apps/launcher/lib`, `apps/installer/lib/main.dart`,
 
 Next: establish solution and first tested core feature, then extend feature parity.
 No acceptance item may be marked complete from source inspection alone.
+
+## Implementation evidence
+
+- `843be2e`: pinned .NET SDK, core solution, atomic settings store, legacy
+  preference reader and four regression tests. Hosted run `48840465909` queued
+  when first inspected; no passing result claimed.
+- Library port adds bounded SFO parsing, Unicode metadata, game icons when
+  present, deterministic title ordering, cancellation and per-directory errors.
+  Regression tests cover malformed offsets/keys and missing directories.
+- Legacy preference reader is not yet wired to platform-specific discovery or
+  download-history migration. Settings feature is not yet complete.
+- Avalonia desktop, visual snapshots, updater, downloads, firmware, installer,
+  package validation and release remain outstanding.
