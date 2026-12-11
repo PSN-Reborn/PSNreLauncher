@@ -28,7 +28,7 @@ class Rpcs3UpdateService {
     final temp = await Directory.systemTemp.createTemp('psn-rpcs3-update-');
     try {
       for (final name in ['apply_rpcs3_update.ps1', 'write_rpcs3_manifest.ps1']) {
-        final script = await rootBundle.loadString('../../scripts/$name');
+        final script = await rootBundle.loadString('assets/$name');
         await File('${temp.path}/$name').writeAsString(script);
       }
       final result = await Process.run('powershell.exe', [
