@@ -9,7 +9,7 @@ namespace PSNReborn.Core.Tests;
 public sealed class Rpcs3ReleaseInstallerTests
 {
     [Fact]
-    public async Task DiscoversOfficialDifferentRpcs3ReleaseAsset()
+    public async Task DownloadsOfficialLauncherAndRpcs3Assets()
     {
         if (Environment.GetEnvironmentVariable("PSN_VERIFY_LIVE_RELEASES") is null)
             return;
@@ -17,21 +17,28 @@ public sealed class Rpcs3ReleaseInstallerTests
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
         var catalog = new ReleaseCatalog(http);
         const string previousTag = "build-ffeb16fe1ec7a6a62ac317270dab20197b060ef9";
-        var asset = await catalog.CheckRpcs3Async(previousTag);
-        Assert.NotNull(asset);
-        Assert.NotEqual(previousTag, asset.Tag);
-        Assert.Matches("^[0-9A-Fa-f]{64}$", asset.Sha256);
+        var rpc = await catalog.CheckRpcs3Async(previousTag);
+        var launcher = await catalog.CheckLauncherAsync(new Version(0, 0));
+        Assert.NotNull(rpc);
+        Assert.NotNull(launcher);
+        Assert.NotEqual(previousTag, rpc.Tag);
+        Assert.Equal("PSN-Reborn-Setup-x64.exe", launcher.Name);
 
-        var destination = Path.Combine(Path.GetTempPath(), "PSN RPCS3 live " + Guid.NewGuid().ToString("N") + Path.GetExtension(asset.Name));
+        var directory = Path.Combine(Path.GetTempPath(), "PSN official releases " + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
         try
         {
-            var result = await GitHubAssetDownload.DownloadAsync(http, asset, destination);
-            Assert.Equal(asset.Sha256.ToUpperInvariant(), result.Sha256);
-            Assert.True(new FileInfo(destination).Length > 0);
+            foreach (var asset in new[] { launcher, rpc })
+            {
+                var destination = Path.Combine(directory, asset.Name);
+                var result = await GitHubAssetDownload.DownloadAsync(http, asset, destination);
+                Assert.Equal(asset.Sha256.ToUpperInvariant(), result.Sha256);
+                Assert.True(result.Bytes > 0);
+            }
         }
         finally
         {
-            File.Delete(destination);
+            Directory.Delete(directory, recursive: true);
         }
     }
 

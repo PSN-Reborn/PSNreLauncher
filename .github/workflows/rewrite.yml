@@ -43,11 +43,11 @@ jobs:
           path: format.patch
       - run: dotnet build PSNReborn.slnx --no-restore --configuration Release
       - run: dotnet test PSNReborn.slnx --no-build --configuration Release --logger trx --results-directory TestResults
-      - name: Verify live official RPCS3 release discovery and download
+      - name: Verify live launcher and RPCS3 release discovery and download
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: |
           $env:PSN_VERIFY_LIVE_RELEASES = '1'
-          dotnet test tests/PSNReborn.Core.Tests/PSNReborn.Core.Tests.csproj --no-build --configuration Release --filter FullyQualifiedName~DiscoversOfficialDifferentRpcs3ReleaseAsset
+          dotnet test tests/PSNReborn.Core.Tests/PSNReborn.Core.Tests.csproj --no-build --configuration Release --filter FullyQualifiedName~DownloadsOfficialLauncherAndRpcs3Assets
       - uses: actions/upload-artifact@v4
         if: always()
         with:
