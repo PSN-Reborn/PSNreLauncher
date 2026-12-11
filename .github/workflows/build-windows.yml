@@ -31,6 +31,9 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+      - name: Install unzip for Flutter SDK cache setup
+        shell: pwsh
+        run: choco install unzip -y --no-progress
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.5'
