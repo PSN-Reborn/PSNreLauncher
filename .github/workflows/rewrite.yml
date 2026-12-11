@@ -1,0 +1,38 @@
+name: CSharp rewrite
+on:
+  push:
+    branches: [rewrite/csharp-avalonia]
+  pull_request:
+    branches: [rewrite/csharp-avalonia]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rewrite-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'src/**/*.csproj', 'tests/**/*.csproj') }}
+      - run: dotnet restore PSNReborn.slnx
+      - run: dotnet format PSNReborn.slnx --no-restore --verify-no-changes
+      - run: dotnet build PSNReborn.slnx --no-restore --configuration Release
+      - run: dotnet test PSNReborn.slnx --no-build --configuration Release --logger trx --results-directory TestResults
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rewrite-tests-${{ runner.os }}
+          path: TestResults
+          if-no-files-found: warn

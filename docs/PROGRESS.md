@@ -1,0 +1,75 @@
+# PSN Reborn 2.0 migration
+
+## Acceptance status
+
+Not release-ready. No C# rewrite build or distribution has been verified.
+Work branch: `rewrite/csharp-avalonia`. Preserved reference:
+`archive/flutter-pre-2.0` at `f9d8d53233edab07b6d5c19a3d04c316a65550d5`.
+Both branches pushed; main and published releases unchanged.
+
+## Audited behavior and parity requirements
+
+| Area | Existing implementation | Rewrite acceptance |
+| --- | --- | --- |
+| Navigation | Home, Games, Downloads, Firmware, Settings rail; separate onboarding route | Responsive rail/navigation, all actions connected |
+| Appearance | Material 3 seed `#CBB8FF`; light/dark/system; Segoe UI Variable; 28px cards, 24px card padding, 40px page padding, 20px inputs, 52px pill buttons | Shared XAML tokens, interaction states, original branding, screenshot comparison |
+| Library | PARAM.SFO parsing; EBOOT validation; sorted folder scan; PKG, decrypted ISO and RAP imports | Preserve roots and imports; add requested search/filter/icons without invented metadata |
+| Preferences | `game_directories`, `setup_complete`, `theme_mode`, `download_history` via shared_preferences | Explicit non-destructive legacy import; atomic JSON writes |
+| Downloads | Streaming; serialized queue; cancel/retry; persisted history | Bounded concurrency, validator-aware resume, integrity checks, real progress/speed |
+| Firmware | Sony discovery, PUP validation, RPCS3 headless invocation, file checks | Separate file recognition and process exit outcome; supported verified install method |
+| RPCS3 updates | SHA-256, ownership manifest, safe archive listing, staged directory swap, preserved user files, rollback | C# transaction and fault-injection regression coverage |
+| Launcher updates | GitHub metadata/digest, installer handoff after process exit; portable manual replacement | Tested handoff and verified replacement payload |
+| Installer | C# bootstrapper + Flutter wizard; registry/shortcuts; hash-owned uninstall; personal files retained | Avalonia wizard, self-contained payload, repair/upgrade/uninstall tests |
+| Backend | No launcher integration | Real PSNserver OpenAPI only; optional offline operation |
+
+Source references: `apps/launcher/lib`, `apps/installer/lib/main.dart`,
+`packages/shared_ui/lib/shared_ui.dart`, `installer/bootstrapper`,
+`scripts/apply_rpcs3_update.ps1`, `scripts/smoke_rpcs3_update.ps1`.
+
+## Known baseline limitations
+
+- RPCS3 0.0.44-20769 headless firmware install exits `0xC0000409` in clean,
+  packaged and service invocations. Firmware 4.93 persists and is recognized by
+  direct/package restarts. This is not clean process success.
+- GUI installation experiment results still need collection. Test another
+  pinned official binary if GUI path cannot complete cleanly. Do not extend
+  crash-debugging infrastructure.
+- No current fully verified Windows distribution. Previous quality failure:
+  formatting in `runtime_test/firmware_comparison_test.dart`.
+- Existing library lacks requested search/filter and actual game icons.
+- Existing theme has no user-selectable accent or responsive bottom navigation.
+- No tracked screen-reference screenshots found in file inventory; capture
+  Flutter reference before removal. Existing source remains reference meanwhile.
+- Bootstrapper still requires Flutter payload; uninstaller leaves its own EXE.
+- PSNserver README documents registration, login sessions, logout and own profile;
+  explicitly says device authorization/OAuth/PKCE are not implemented.
+
+## Decisions and evidence
+
+- .NET release feed reports SDK `10.0.405`, LTS active through 2028-11-14.
+- NuGet lists stable Avalonia `12.2.1`; validate compatibility in hosted CI.
+- Material.Avalonia README advertises Material styles but does not establish
+  Material 3 Expressive parity. Use focused supported Avalonia styling with
+  centralized tokens; do not accept default Fluent appearance as migration.
+- No local compilation or automated tests permitted.
+
+## Checklist
+
+- [x] Preserve reference branch and create isolated rewrite branch.
+- [x] Audit main screens, key persistence formats, updater and installer.
+- [ ] Complete remaining service/test/packaging audit and visual references.
+- [ ] Establish pinned .NET/Avalonia solution and hosted CI.
+- [ ] Port settings and legacy data migration with regression tests.
+- [ ] Port firmware, RPCS3 lifecycle and imports.
+- [ ] Port downloads, queue and resumable transfers.
+- [ ] Port transactional updater with rollback tests.
+- [ ] Port library and navigation/onboarding.
+- [ ] Recreate and visually verify Material 3 themes and screens.
+- [ ] Implement documented backend integration and secure credentials.
+- [ ] Verify custom installer, upgrades, uninstall and portable ZIP.
+- [ ] Verify full bundled official RPCS3 and licenses.
+- [ ] Remove Flutter only after parity; verify no distribution dependency remains.
+- [ ] Final review, complete CI acceptance, release preparation.
+
+Next: establish solution and first tested core feature, then extend feature parity.
+No acceptance item may be marked complete from source inspection alone.

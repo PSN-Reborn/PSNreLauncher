@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/PSNReborn.Core/PSNReborn.Core.csproj" />
+  <Project Path="tests/PSNReborn.Core.Tests/PSNReborn.Core.Tests.csproj" />
+</Solution>
