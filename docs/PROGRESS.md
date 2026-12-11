@@ -275,4 +275,20 @@ separate defer action. Interactive acceptance remains open.
 Run `48892224029` passed Ubuntu/macOS and 46 tests per matrix after adding
 DPAPI-backed optional PSNserver session persistence. Windows reached package
 smoke and exposed launcher close sequencing in the new update handoff check;
-the updated smoke now waits up to 30 seconds for Avalonia's asynchronous close.
+  the updated smoke now waits up to 30 seconds for Avalonia's asynchronous close.
+
+Run [48893386126](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48893386126)
+at `045b411` passed 46 tests on Windows, Ubuntu and macOS. Windows job
+`150365518295` passed the pinned official RPCS3 archive transaction, Setup
+handoff with restart, installer ownership hashes, locked-file rollback,
+uninstall and save retention. It opened the packaged launcher and Setup,
+exercised navigation including compact Home, and ran packaged RPCS3
+`0.0.44-20769-33afa21f Alpha` with exit code 0 from a Unicode path.
+Windows artifact `16579427867` contains the portable ZIP, Setup.exe and
+checksums. ZIP SHA-256:
+`9BE830F6A7DE8C3812C2FCF5FA2E85D5B3E922D367C0BA0AD4B582A49088A6AF`.
+Package verification checked 244 RPCS3 files and the bundled license texts.
+Avalonia Home screenshots (wide and compact): artifact `16579382738`.
+This handoff reused the current payload; stable GitHub release download and
+cross-version update, full side-by-side Flutter comparison, and firmware GUI
+install with clean exit remain separate acceptance checks.

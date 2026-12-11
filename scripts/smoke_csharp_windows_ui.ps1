@@ -74,6 +74,8 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
         $screens = New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/rewrite-ui"
         Invoke-LauncherButton $window 'Setup'
         $null = Find-Control $window $button 'Finish setup'
+        Invoke-LauncherButton $window 'Finish setup'
+        $null = Find-Control $window ([Windows.Automation.ControlType]::Text) 'Install firmware before finishing setup.'
         Invoke-LauncherButton $window 'Set up later'
         $null = Find-Control $window $button 'Browse games'
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-home.png')
@@ -89,14 +91,12 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
             throw 'Could not resize launcher for compact navigation.'
         }
         Invoke-LauncherButton $window 'Home'
-        $null = Find-Control $window $button 'Browse games'
+        $null = Find-Control $window ([Windows.Automation.ControlType]::Text) 'PSN Reborn'
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-home-compact.png')
     }
     Test-Window (Join-Path $root 'PSN-Reborn-Setup-x64.exe') 'Install PSN Reborn'
 
     $emulator = Join-Path $extract 'PSN-Reborn/rpcs3'
-    $stdout = Join-Path $extract 'rpcs3-stdout.log'
-    $stderr = Join-Path $extract 'rpcs3-stderr.log'
     $start = New-Object Diagnostics.ProcessStartInfo
     $start.FileName = Join-Path $emulator 'rpcs3.exe'
     $start.WorkingDirectory = $emulator

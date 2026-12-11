@@ -4,6 +4,18 @@ on:
 permissions:
   contents: read
 jobs:
+  download:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Verify C# download of pinned Sony firmware
+        run: |
+          $env:PSN_VERIFY_FIRMWARE_DIRECTORY = Join-Path $env:RUNNER_TEMP 'psn-firmware-download'
+          dotnet test tests/PSNReborn.Core.Tests/PSNReborn.Core.Tests.csproj --configuration Release --filter FullyQualifiedName~DownloadsPinnedSonyFirmwareWhenRequested
   firmware:
     runs-on: windows-2022
     timeout-minutes: 40

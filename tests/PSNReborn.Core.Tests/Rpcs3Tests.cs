@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using PSNReborn.Core.Emulation;
 using Xunit;
 
@@ -22,6 +23,22 @@ public sealed class Rpcs3Tests : IDisposable
     {
         var installation = Rpcs3Installation.WindowsBundle(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()));
         Assert.Throws<FileNotFoundException>(installation.Validate);
+    }
+
+    [Fact]
+    public async Task UpdateExcludesProcessesStartedOutsideLauncher()
+    {
+        // The test host is a real running process that the RPCS3 service did not start.
+        using var external = Process.GetCurrentProcess();
+        var executable = Path.Combine(root, external.ProcessName + (OperatingSystem.IsWindows() ? ".exe" : ""));
+        var service = new Rpcs3Process(new Rpcs3Installation(executable, root, root), root);
+        var ran = false;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.WhileStoppedAsync(() =>
+        {
+            ran = true;
+            return Task.CompletedTask;
+        }));
+        Assert.False(ran);
     }
 
     [Fact]
