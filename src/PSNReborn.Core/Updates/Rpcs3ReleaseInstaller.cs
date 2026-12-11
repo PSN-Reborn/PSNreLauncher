@@ -42,11 +42,9 @@ public sealed class Rpcs3ReleaseInstaller
         var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var remaining = MaxExtractedBytes;
-        using var reader = archive.ExtractAllEntries();
-        while (reader.MoveToNextEntry())
+        foreach (var entry in archive.Entries)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var entry = reader.Entry;
             var relative = (entry.Key ?? "").Replace('\\', '/');
             if (entry.IsDirectory)
                 relative = relative.TrimEnd('/');
@@ -64,7 +62,7 @@ public sealed class Rpcs3ReleaseInstaller
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            using var contents = reader.OpenEntryStream();
+            using var contents = entry.OpenEntryStream();
             await using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true);
             files.Add(relative, await CopyAndHashAsync(contents, output, entry.Size, cancellationToken));
             remaining -= entry.Size;
