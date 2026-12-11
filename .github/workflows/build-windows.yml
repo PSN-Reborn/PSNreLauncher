@@ -78,5 +78,9 @@ jobs:
         if: github.event_name != 'pull_request'
         with:
           name: PSN-Reborn-Windows-x64
-          path: dist/*
+          path: |
+            dist/PSN-Reborn-Setup-x64.exe
+            dist/PSN-Reborn-Windows-x64.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
           retention-days: 14
