@@ -17,7 +17,8 @@ class ReleaseInfo {
 }
 
 class Rpcs3ReleaseInfo {
-  const Rpcs3ReleaseInfo({required this.version, required this.assetUrl, required this.digest});
+  const Rpcs3ReleaseInfo(
+      {required this.version, required this.assetUrl, required this.digest});
   final String version;
   final Uri assetUrl;
   final String digest;
@@ -30,27 +31,44 @@ class UpdateService {
   Future<Rpcs3ReleaseInfo?> latestRpcs3Release({String? currentVersion}) async {
     final response = await client.get<String>(
       'https://api.github.com/repos/RPCS3/rpcs3-binaries-win/releases/latest',
-      options: Options(responseType: ResponseType.plain, headers: {'Accept': 'application/vnd.github+json'}),
+      options: Options(
+          responseType: ResponseType.plain,
+          headers: {'Accept': 'application/vnd.github+json'}),
     );
     final data = jsonDecode(response.data!) as Map<String, dynamic>;
     final version = data['tag_name'] as String?;
-    if (version == null || (currentVersion != null && version == currentVersion)) return null;
-    final assets = (data['assets'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
+    if (version == null ||
+        (currentVersion != null && version == currentVersion)) return null;
+    final assets = (data['assets'] as List<dynamic>? ?? const [])
+        .cast<Map<String, dynamic>>();
     final asset = assets.cast<Map<String, dynamic>?>().firstWhere(
-      (item) => item?['name'] is String && RegExp(r'_win64_[^/]+\.(7z|zip)$').hasMatch(item!['name'] as String),
-      orElse: () => null,
-    );
+          (item) =>
+              item?['name'] is String &&
+              RegExp(r'_win64_[^/]+\.(7z|zip)$')
+                  .hasMatch(item!['name'] as String),
+          orElse: () => null,
+        );
     final url = asset?['browser_download_url'] as String?;
     final digest = asset?['digest'] as String?;
-    if (url == null || digest == null || !RegExp(r'^sha256:[0-9a-fA-F]{64}$').hasMatch(digest)) {
-      throw const FormatException('RPCS3 release lacks a verifiable Windows x64 archive.');
+    if (url == null ||
+        digest == null ||
+        !RegExp(r'^sha256:[0-9a-fA-F]{64}$').hasMatch(digest)) {
+      throw const FormatException(
+          'RPCS3 release lacks a verifiable Windows x64 archive.');
     }
     final uri = Uri.parse(url);
-    if (uri.scheme != 'https' || uri.host != 'github.com' || uri.userInfo.isNotEmpty || uri.hasQuery ||
-        !uri.path.startsWith('/RPCS3/rpcs3-binaries-win/releases/download/$version/')) {
+    if (uri.scheme != 'https' ||
+        uri.host != 'github.com' ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        !uri.path.startsWith(
+            '/RPCS3/rpcs3-binaries-win/releases/download/$version/')) {
       throw const FormatException('Unexpected RPCS3 asset URL.');
     }
-    return Rpcs3ReleaseInfo(version: version, assetUrl: uri, digest: digest.substring(7).toLowerCase());
+    return Rpcs3ReleaseInfo(
+        version: version,
+        assetUrl: uri,
+        digest: digest.substring(7).toLowerCase());
   }
 
   Future<ReleaseInfo?> latestLauncherRelease(
