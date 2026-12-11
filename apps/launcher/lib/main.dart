@@ -445,11 +445,12 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       }
       if (mounted) await refresh();
     } catch (failure) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           error = '$failure';
           importMessage = null;
         });
+      }
     } finally {
       if (mounted) setState(() => importing = false);
     }
@@ -562,9 +563,10 @@ class SettingsPage extends ConsumerWidget {
               try {
                 await ref.read(rpcs3Provider).launch();
               } catch (error) {
-                if (context.mounted)
+                if (context.mounted) {
                   ScaffoldMessenger.of(context)
                       .showSnackBar(SnackBar(content: Text('$error')));
+                }
               }
             },
           ),

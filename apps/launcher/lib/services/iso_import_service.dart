@@ -3,8 +3,9 @@ import 'dart:io';
 
 class IsoImportService {
   Future<Directory> importDisc(File source, Directory library) async {
-    if (!Platform.isWindows)
+    if (!Platform.isWindows) {
       throw UnsupportedError('ISO import requires Windows.');
+    }
     await library.create(recursive: true);
     final stage = await library.createTemp('disc-');
     try {
@@ -38,8 +39,9 @@ try {
         'PSN_ISO': source.absolute.path,
         'PSN_STAGE': stage.absolute.path
       });
-      if (result.exitCode != 0)
+      if (result.exitCode != 0) {
         throw StateError('ISO import failed: ${result.stderr}');
+      }
       return stage;
     } catch (_) {
       await stage.delete(recursive: true);

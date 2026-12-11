@@ -94,8 +94,9 @@ class Rpcs3Service {
     await directory.create(recursive: true);
     final target =
         File('${directory.path}/${name.substring(0, name.length - 4)}.rap');
-    if (await target.exists())
+    if (await target.exists()) {
       throw StateError('License already exists: $name');
+    }
     await source.copy(target.path);
   }
 
