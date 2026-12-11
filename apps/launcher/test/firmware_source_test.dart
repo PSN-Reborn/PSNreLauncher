@@ -20,6 +20,19 @@ void main() {
     );
   });
 
+  test('HTTP exception rejects other hosts, paths and credentials', () {
+    expect(FirmwareSource.isOfficialFirmwareUri(Uri.parse(link)), isTrue);
+    for (final value in [
+      link.replaceFirst('dus01', 'evil'),
+      link.replaceFirst('/update/ps3/image/', '/other/'),
+      link.replaceFirst('http://', 'http://user@'),
+      '$link?redirect=other',
+      link.replaceFirst('.net/', '.net.evil.invalid/'),
+    ]) {
+      expect(FirmwareSource.isOfficialFirmwareUri(Uri.parse(value)), isFalse);
+    }
+  });
+
   test('rejects mirrors, userinfo, lookalike hosts and ambiguous links', () {
     for (final url in [
       link.replaceFirst('dus01.ps3.update.playstation.net', 'mirror.invalid'),

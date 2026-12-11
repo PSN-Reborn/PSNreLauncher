@@ -159,7 +159,8 @@ class _FirmwarePageState extends State<FirmwarePage> {
               children: [
                 const Text('Automatic installation'),
                 const Text(
-                    'Download from Sony over HTTPS, then install with RPCS3.'),
+                    'Download using Sony’s official link, then install with RPCS3. '
+                    'Sony may use HTTP, which does not protect against network tampering.'),
                 FilledButton(
                   onPressed: busy ? null : automatic,
                   child: const Text('Download & Install Automatically'),

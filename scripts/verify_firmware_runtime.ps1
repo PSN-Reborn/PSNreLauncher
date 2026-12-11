@@ -12,10 +12,7 @@ try {
         if ($uri.Host -match '^dus\d{2}\.ps3\.update\.playstation\.net$' -and
             $uri.AbsolutePath.StartsWith('/update/ps3/image/') -and
             !$uri.UserInfo -and !$uri.Query -and $uri.IsDefaultPort) {
-            $builder = [UriBuilder]::new($uri)
-            $builder.Scheme = 'https'
-            $builder.Port = -1
-            $builder.Uri.AbsoluteUri
+            $uri.AbsoluteUri
         }
     } | Select-Object -Unique)
     if ($urls.Count -ne 1) { throw 'Sony firmware link is missing or ambiguous.' }
