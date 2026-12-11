@@ -111,3 +111,15 @@ recognition and restart exit. A recognized firmware with `0xC0000409` cannot
 produce success. Synthetic regression fixtures contain no Sony firmware.
 This is outcome/validation logic only; RPCS3 invocation and real-PUP runtime
 acceptance still need implementation and verification.
+
+Run `48841468247` at `fa35b15`: Ubuntu job `150182344992` passed
+format/build/tests including Avalonia desktop compilation. Windows and macOS
+were still running when inspected. This does not establish visual or packaged
+runtime acceptance.
+
+Next process-lifecycle port: explicit installation paths, one owned process at
+a time, argument-list launching, concurrent stdout/stderr streaming to files,
+strict exit result, no arbitrary termination. Not yet connected to desktop or
+verified with official RPCS3. External RPCS3 process exclusion for updater remains
+outstanding. Next: inspect latest CI, connect lifecycle to game launch and firmware
+UI, add real process integration coverage, then downloads and transactional updates.
