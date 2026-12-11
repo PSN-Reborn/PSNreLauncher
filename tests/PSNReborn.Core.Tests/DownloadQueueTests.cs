@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using PSNReborn.Core.Downloads;
 using Xunit;
 
@@ -9,7 +10,7 @@ public sealed class DownloadQueueTests : IAsyncDisposable
     private readonly string root = Path.Combine(Path.GetTempPath(), "PSN queue 测试 " + Guid.NewGuid());
 
     [Fact]
-    public async Task PersistsCompletionAndRestoresInterruptedAsCancelled()
+    public async Task PersistsAndRestoresCompletion()
     {
         var destination = Path.Combine(root, "data", "result.bin");
         using var http = new HttpClient(new Handler([1, 2, 3]));
@@ -22,6 +23,31 @@ public sealed class DownloadQueueTests : IAsyncDisposable
         await restored.LoadAsync();
         Assert.Equal(DownloadState.Completed, restored.Tasks.Single().State);
         Assert.Equal([1, 2, 3], await File.ReadAllBytesAsync(destination));
+    }
+
+    [Fact]
+    public async Task MigratesInterruptedFlutterDownloadAndPreservesOriginalHistory()
+    {
+        Directory.CreateDirectory(root);
+        var legacy = Path.Combine(root, "shared_preferences.json");
+        var destination = Path.Combine(root, "ゲーム.pkg");
+        var history = JsonSerializer.Serialize(new[] { new { uri = "https://example.test/game", destination, state = "downloading" } });
+        var preferences = JsonSerializer.Serialize(new Dictionary<string, string> { ["flutter.download_history"] = history });
+        await File.WriteAllTextAsync(legacy, preferences);
+        using var http = new HttpClient(new Handler([]));
+        await using (var queue = new DownloadQueue(new DownloadClient(http), root))
+        {
+            await queue.LoadAsync(legacy);
+            var task = Assert.Single(queue.Tasks);
+            Assert.Equal(destination, task.Destination);
+            Assert.Equal(DownloadState.Cancelled, task.State);
+            Assert.True(task.CanRetry);
+            Assert.Null(queue.HistoryError);
+        }
+        Assert.Equal(preferences, await File.ReadAllTextAsync(legacy));
+        await using var restored = new DownloadQueue(new DownloadClient(http), root);
+        await restored.LoadAsync();
+        Assert.Equal(DownloadState.Cancelled, Assert.Single(restored.Tasks).State);
     }
 
     [Fact]

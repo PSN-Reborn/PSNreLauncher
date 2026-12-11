@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using PSNReborn.Core.Downloads;
 using PSNReborn.Core.Emulation;
 using PSNReborn.Core.Firmware;
@@ -19,12 +20,19 @@ public sealed partial class MainWindow : Window
     private readonly Rpcs3Installation? installation;
     private readonly Rpcs3Process? emulator;
     private readonly string supportDirectory;
+    private readonly HttpClient downloadHttp = new(new HttpClientHandler { AllowAutoRedirect = false });
+    private readonly DownloadQueue downloads;
+    private readonly DispatcherTimer downloadRefresh = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    private Task? downloadHistoryLoad;
+    private bool closingDownloads;
+    private bool downloadsClosed;
     private CancellationTokenSource? firmwareDownload;
 
     public MainWindow()
     {
         InitializeComponent();
         supportDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PSNReborn");
+        downloads = new DownloadQueue(new DownloadClient(downloadHttp), supportDirectory);
         var settings = new SettingsStore(Path.Combine(supportDirectory, "settings.json"));
         if (OperatingSystem.IsWindows())
         {
@@ -40,12 +48,18 @@ public sealed partial class MainWindow : Window
         DataContext = model;
         ActualThemeVariantChanged += (_, _) => ApplyAccent();
         Opened += Initialize;
-        Closed += (_, _) => firmwareDownload?.Cancel();
+        Closing += CloseDownloads;
+        downloadRefresh.Tick += (_, _) => RefreshDownloads();
     }
 
     private async void Initialize(object? sender, EventArgs args) => await ExecuteAsync(async () =>
     {
         var settingsPath = Path.Combine(supportDirectory, "settings.json");
+        downloadHistoryLoad = downloads.LoadAsync(LegacySettingsImporter.WindowsPreferencesPath());
+        await downloadHistoryLoad;
+        if (closingDownloads)
+            return;
+        downloadRefresh.Start();
         await LegacySettingsImporter.TryImportAsync(settingsPath);
         await model.InitializeAsync();
         if (!model.SetupComplete)
@@ -58,6 +72,73 @@ public sealed partial class MainWindow : Window
     private void ShowGames(object? sender, RoutedEventArgs args) => model.Navigate("Games");
     private void ShowSettings(object? sender, RoutedEventArgs args) => model.Navigate("Settings");
     private void ShowFirmware(object? sender, RoutedEventArgs args) => model.Navigate("Firmware");
+    private void ShowDownloads(object? sender, RoutedEventArgs args)
+    {
+        model.Navigate("Downloads");
+        RefreshDownloads();
+    }
+
+    private void RefreshDownloads()
+    {
+        if (!model.IsDownloads)
+            return;
+        var tasks = downloads.Tasks;
+        if (DownloadList.ItemsSource is not IEnumerable<DownloadTask> previous || !tasks.SequenceEqual(previous))
+            DownloadList.ItemsSource = tasks;
+        DownloadStatus.Text = downloads.HistoryError ?? (tasks.Count == 0 ? "No downloads yet." : null);
+    }
+
+    private async void QueueDownload(object? sender, RoutedEventArgs args) => await ExecuteAsync(async () =>
+    {
+        if (downloadHistoryLoad?.IsCompletedSuccessfully != true || closingDownloads)
+            return;
+        if (!Uri.TryCreate(DownloadUrl.Text?.Trim(), UriKind.Absolute, out var source) ||
+            source.Scheme != Uri.UriSchemeHttps || source.UserInfo.Length != 0)
+            throw new ArgumentException("Enter an HTTPS download URL without credentials.");
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = "Choose a new download file" });
+        if (file is null || closingDownloads)
+            return;
+        var target = file.TryGetLocalPath() ?? throw new IOException("Choose a local download file.");
+        await downloads.EnqueueAsync(source, target);
+        DownloadUrl.Text = null;
+        model.Report("");
+        RefreshDownloads();
+    });
+
+    private async void CancelQueuedDownload(object? sender, RoutedEventArgs args) => await ExecuteAsync(async () =>
+    {
+        if (sender is Button { DataContext: DownloadTask task } && !closingDownloads)
+            await downloads.CancelAsync(task.Id);
+        RefreshDownloads();
+    });
+
+    private async void RetryQueuedDownload(object? sender, RoutedEventArgs args) => await ExecuteAsync(async () =>
+    {
+        if (sender is Button { DataContext: DownloadTask task } && !closingDownloads)
+            await downloads.RetryAsync(task.Id);
+        RefreshDownloads();
+    });
+
+    private async void CloseDownloads(object? sender, WindowClosingEventArgs args)
+    {
+        if (downloadsClosed)
+            return;
+        args.Cancel = true;
+        if (closingDownloads)
+            return;
+        closingDownloads = true;
+        downloadRefresh.Stop();
+        firmwareDownload?.Cancel();
+        await ExecuteAsync(async () =>
+        {
+            if (downloadHistoryLoad is not null)
+                await downloadHistoryLoad;
+            await downloads.DisposeAsync();
+        });
+        downloadHttp.Dispose();
+        downloadsClosed = true;
+        Dispatcher.UIThread.Post(() => Close());
+    }
     private void ShowSetup(object? sender, RoutedEventArgs args) => model.Navigate("Setup");
     private async void RefreshLibrary(object? sender, RoutedEventArgs args) => await ExecuteAsync(model.RefreshAsync);
 

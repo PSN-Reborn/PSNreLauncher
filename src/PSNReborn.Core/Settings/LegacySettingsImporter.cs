@@ -6,14 +6,18 @@ public static class LegacySettingsImporter
 {
     public static Task<bool> TryImportAsync(string destination, CancellationToken cancellationToken = default)
     {
+        return WindowsPreferencesPath() is { } source
+            ? TryImportFileAsync(source, destination, cancellationToken)
+            : Task.FromResult(false);
+    }
+
+    public static string? WindowsPreferencesPath()
+    {
         if (!OperatingSystem.IsWindows())
-            return Task.FromResult(false);
+            return null;
         var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        if (string.IsNullOrEmpty(roaming))
-            return Task.FromResult(false);
         // Flutter's Windows path provider uses RoamingAppData/CompanyName/ProductName.
-        var source = Path.Combine(roaming, "org.psnreborn", "PSN Reborn", "shared_preferences.json");
-        return TryImportFileAsync(source, destination, cancellationToken);
+        return string.IsNullOrEmpty(roaming) ? null : Path.Combine(roaming, "org.psnreborn", "PSN Reborn", "shared_preferences.json");
     }
 
     internal static async Task<bool> TryImportFileAsync(string source, string destination, CancellationToken cancellationToken = default)

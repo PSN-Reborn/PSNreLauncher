@@ -1,5 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="using:PSNReborn.Desktop" xmlns:library="using:PSNReborn.Core.Library"
+        xmlns:vm="using:PSNReborn.Desktop" xmlns:library="using:PSNReborn.Core.Library" xmlns:downloads="using:PSNReborn.Core.Downloads"
         x:Class="PSNReborn.Desktop.MainWindow" x:DataType="vm:MainViewModel"
         Title="PSN Reborn" Width="1120" Height="760" MinWidth="620" MinHeight="480">
   <Grid ColumnDefinitions="Auto,*">
@@ -8,6 +8,7 @@
       <Button Classes="tonal" Content="Home" Click="ShowHome" />
       <Button Classes="tonal" Content="Games" Click="ShowGames" />
       <Button Classes="tonal" Content="Firmware" Click="ShowFirmware" />
+      <Button Classes="tonal" Content="Downloads" Click="ShowDownloads" />
       <Button Classes="tonal" Content="Setup" Click="ShowSetup" />
       <Button Classes="tonal" Content="Settings" Click="ShowSettings" />
     </StackPanel>
@@ -66,6 +67,27 @@
               <Button Content="Continue" Classes="tonal" Click="CompleteSetup" Margin="0,0,12,12" />
             </WrapPanel>
           </StackPanel></Border>
+        </StackPanel>
+        <StackPanel IsVisible="{Binding IsDownloads}" Spacing="16">
+          <Border Classes="card"><StackPanel Spacing="12">
+            <TextBox x:Name="DownloadUrl" PlaceholderText="HTTPS download URL" />
+            <Button Content="Choose destination and download" Click="QueueDownload" HorizontalAlignment="Left" />
+            <TextBlock x:Name="DownloadStatus" TextWrapping="Wrap" />
+          </StackPanel></Border>
+          <ItemsControl x:Name="DownloadList">
+            <ItemsControl.ItemTemplate><DataTemplate x:DataType="downloads:DownloadTask">
+              <Border Classes="card" Margin="0,0,0,12"><StackPanel Spacing="8">
+                <TextBlock Text="{Binding Destination}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding State}" />
+                <TextBlock Text="{Binding ProgressText}" />
+                <TextBlock Text="{Binding Error}" TextWrapping="Wrap" />
+                <WrapPanel>
+                  <Button Content="Cancel" Click="CancelQueuedDownload" IsVisible="{Binding CanCancel}" Classes="tonal" />
+                  <Button Content="Retry" Click="RetryQueuedDownload" IsVisible="{Binding CanRetry}" Classes="tonal" />
+                </WrapPanel>
+              </StackPanel></Border>
+            </DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsSettings}" Spacing="24">
           <Border Classes="card"><StackPanel Spacing="16">

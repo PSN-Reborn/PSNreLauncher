@@ -224,6 +224,12 @@ Settings UI now persists three Material accent seeds (`#CBB8FF`, blue,
 green), applies accent resources at runtime, and preserves light/dark/system
 theme behavior. Visual screenshot comparison remains open.
 
+Download queue is now connected to desktop Downloads navigation. It restores
+legacy Flutter `download_history`, preserves source preferences, enforces
+HTTPS without URL credentials, shows state/progress/speed/error, and supports
+cancel/retry. Desktop close awaits active download cleanup. Hosted compile and
+queue tests pending for this change.
+
 Earlier run `48881983755` downloaded the pinned RPCS3 and created the ZIP,
 then stopped in the verifier because PowerShell treated `-and` as a
 `Test-Path` parameter. The current verifier uses an explicit `-RequireSetup`
