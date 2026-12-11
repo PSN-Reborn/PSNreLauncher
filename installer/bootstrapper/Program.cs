@@ -107,7 +107,7 @@ internal static class Program
             Directory.Move(staging, target);
             committed = true;
             foreach (var shortcut in shortcuts)
-                CreateShortcut(shortcut, Path.Combine(target, "psn_reborn.exe"));
+                WindowsShortcut.Create(shortcut, Path.Combine(target, "psn_reborn.exe"));
             using var key = Registry.CurrentUser.CreateSubKey(RegistryPath);
             key.SetValue("DisplayName", "PSN Reborn");
             key.SetValue("DisplayVersion", "0.1.0");
@@ -235,26 +235,6 @@ internal static class Program
 
     private static string ShortcutPath(Environment.SpecialFolder folder) =>
         Path.Combine(Environment.GetFolderPath(folder), "PSN Reborn.lnk");
-
-    private static void CreateShortcut(string path, string executable)
-    {
-        if (File.Exists(path)) throw new IOException($"Shortcut already exists: {path}");
-        var type = Type.GetTypeFromProgID("WScript.Shell") ?? throw new IOException("Windows Shell COM unavailable.");
-        dynamic shell = Activator.CreateInstance(type)!;
-        try
-        {
-            dynamic shortcut = shell.CreateShortcut(path);
-            try
-            {
-                shortcut.TargetPath = executable;
-                shortcut.WorkingDirectory = Path.GetDirectoryName(executable);
-                shortcut.IconLocation = executable;
-                shortcut.Save();
-            }
-            finally { Marshal.FinalReleaseComObject(shortcut); }
-        }
-        finally { Marshal.FinalReleaseComObject(shell); }
-    }
 
     private static void Progress(string operation, int completed, int total) =>
         Console.WriteLine(JsonSerializer.Serialize(new { operation, completed, total }));
