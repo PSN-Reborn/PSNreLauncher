@@ -35,6 +35,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public bool CanScan => settingsLoaded && !scanning;
     public string ThemeMode => settings.ThemeMode;
     public string ThemeDescription => $"Theme: {ThemeMode}";
+    public string AccentColor => settings.AccentColor;
     public string Message => message;
     public bool HasMessage => message.Length != 0;
     public IEnumerable<GameEntry> Games => allGames.Where(game =>
@@ -53,6 +54,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         settingsLoaded = true;
         Changed(nameof(CanScan));
         Changed(nameof(ThemeDescription));
+        Changed(nameof(AccentColor));
     }
 
     public void Navigate(string destination)
@@ -79,6 +81,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
             throw new InvalidOperationException("Settings could not be loaded. Original preferences have been preserved.");
         await SaveSettingsAsync(current => current with { ThemeMode = theme });
         Changed(nameof(ThemeDescription));
+    }
+
+    public async Task SetAccentAsync(string color)
+    {
+        await SaveSettingsAsync(current => current with { AccentColor = color });
+        Changed(nameof(AccentColor));
     }
 
     public async Task AddFolderAsync(string path)

@@ -209,6 +209,10 @@ pass. Run `48882311829` is the first hosted validation of this installer path.
 Pushes no longer cancel in-flight package checks. Interactive setup, license
 review and visual parity remain open.
 
+Settings UI now persists three Material accent seeds (`#CBB8FF`, blue,
+green), applies accent resources at runtime, and preserves light/dark/system
+theme behavior. Visual screenshot comparison remains open.
+
 Earlier run `48881983755` downloaded the pinned RPCS3 and created the ZIP,
 then stopped in the verifier because PowerShell treated `-and` as a
 `Test-Path` parameter. The current verifier uses an explicit `-RequireSetup`

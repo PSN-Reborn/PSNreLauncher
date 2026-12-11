@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using PSNReborn.Core.Downloads;
@@ -37,6 +38,7 @@ public sealed partial class MainWindow : Window
             model = new MainViewModel(settings);
         }
         DataContext = model;
+        ActualThemeVariantChanged += (_, _) => ApplyAccent();
         Opened += Initialize;
         Closed += (_, _) => firmwareDownload?.Cancel();
     }
@@ -201,11 +203,20 @@ public sealed partial class MainWindow : Window
     private async void SystemTheme(object? sender, RoutedEventArgs args) => await ChangeThemeAsync("system");
     private async void LightTheme(object? sender, RoutedEventArgs args) => await ChangeThemeAsync("light");
     private async void DarkTheme(object? sender, RoutedEventArgs args) => await ChangeThemeAsync("dark");
+    private async void LavenderAccent(object? sender, RoutedEventArgs args) => await ChangeAccentAsync("#CBB8FF");
+    private async void BlueAccent(object? sender, RoutedEventArgs args) => await ChangeAccentAsync("#B8C8FF");
+    private async void GreenAccent(object? sender, RoutedEventArgs args) => await ChangeAccentAsync("#B7DDBA");
 
     private Task ChangeThemeAsync(string mode) => ExecuteAsync(async () =>
     {
         await model.SetThemeAsync(mode);
         ApplyTheme();
+    });
+
+    private Task ChangeAccentAsync(string color) => ExecuteAsync(async () =>
+    {
+        await model.SetAccentAsync(color);
+        ApplyAccent();
     });
 
     private void ApplyTheme()
@@ -216,6 +227,32 @@ public sealed partial class MainWindow : Window
             "dark" => ThemeVariant.Dark,
             _ => ThemeVariant.Default
         };
+        ApplyAccent();
+    }
+
+    private void ApplyAccent()
+    {
+        var dark = ActualThemeVariant == ThemeVariant.Dark;
+        var palette = (model.AccentColor, dark) switch
+        {
+            ("#B8C8FF", false) => ("#415A9D", "#FFFFFF", "#DBE1FF", "#00164E"),
+            ("#B8C8FF", true) => ("#B8C8FF", "#102B65", "#293F80", "#DBE1FF"),
+            ("#B7DDBA", false) => ("#366342", "#FFFFFF", "#C0EDC4", "#00210D"),
+            ("#B7DDBA", true) => ("#B7DDBA", "#123B24", "#254C31", "#C0EDC4"),
+            _ => default
+        };
+        SetAccentResource("Primary", palette.Item1);
+        SetAccentResource("OnPrimary", palette.Item2);
+        SetAccentResource("PrimaryContainer", palette.Item3);
+        SetAccentResource("OnPrimaryContainer", palette.Item4);
+    }
+
+    private void SetAccentResource(string key, string? color)
+    {
+        if (color is null)
+            Resources.Remove(key);
+        else
+            Resources[key] = new SolidColorBrush(Color.Parse(color));
     }
 
     private async Task ExecuteAsync(Func<Task> action)

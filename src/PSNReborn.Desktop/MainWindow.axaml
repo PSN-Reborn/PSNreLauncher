@@ -74,6 +74,16 @@
             <WrapPanel><Button Content="System" Click="SystemTheme" Margin="0,0,12,12" /><Button Content="Light" Click="LightTheme" Margin="0,0,12,12" /><Button Content="Dark" Click="DarkTheme" /></WrapPanel>
             <TextBlock Text="{Binding ThemeDescription}" />
           </StackPanel></Border>
+          <Border Classes="card"><StackPanel Spacing="16">
+            <TextBlock Text="Accent" Classes="section" />
+            <TextBlock Text="Material palette seed" />
+            <WrapPanel>
+              <Button Content="Lavender" Click="LavenderAccent" Margin="0,0,12,12" />
+              <Button Content="Blue" Click="BlueAccent" Classes="tonal" Margin="0,0,12,12" />
+              <Button Content="Green" Click="GreenAccent" Classes="tonal" />
+            </WrapPanel>
+            <TextBlock Text="{Binding AccentColor}" />
+          </StackPanel></Border>
         </StackPanel>
       </StackPanel>
     </ScrollViewer>
