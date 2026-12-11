@@ -1,0 +1,49 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:PSNReborn.Desktop" xmlns:library="using:PSNReborn.Core.Library"
+        x:Class="PSNReborn.Desktop.MainWindow" x:DataType="vm:MainViewModel"
+        Title="PSN Reborn" Width="1120" Height="760" MinWidth="620" MinHeight="480">
+  <Grid ColumnDefinitions="Auto,*">
+    <StackPanel Margin="16" Spacing="12">
+      <Image Source="avares://PSNReborn.Desktop/Assets/psn_reborn_logo.png" Width="48" Height="48" Margin="0,0,0,24" />
+      <Button Classes="tonal" Content="Home" Click="ShowHome" />
+      <Button Classes="tonal" Content="Games" Click="ShowGames" />
+      <Button Classes="tonal" Content="Settings" Click="ShowSettings" />
+    </StackPanel>
+    <ScrollViewer Grid.Column="1">
+      <StackPanel Margin="{StaticResource PagePadding}" Spacing="24">
+        <TextBlock Text="{Binding Page}" Classes="title" />
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" />
+        <StackPanel IsVisible="{Binding IsHome}" Spacing="24">
+          <TextBlock Text="Your PlayStation 3 experience starts here." Classes="section" TextWrapping="Wrap" />
+          <Border Classes="card"><StackPanel Spacing="12">
+            <TextBlock Text="Your library" Classes="section" />
+            <TextBlock Text="Browse games from your saved folders. Original firmware, saves and games remain in their existing locations." TextWrapping="Wrap" />
+            <Button Content="Browse games" Click="ShowGames" HorizontalAlignment="Left" />
+          </StackPanel></Border>
+        </StackPanel>
+        <StackPanel IsVisible="{Binding IsGames}" Spacing="16">
+          <WrapPanel><Button Content="Add folder" Click="AddFolder" IsEnabled="{Binding CanScan}" Margin="0,0,12,0" /><Button Content="Refresh" Classes="tonal" Click="RefreshLibrary" IsEnabled="{Binding CanScan}" /></WrapPanel>
+          <TextBox Watermark="Search title or title ID" Text="{Binding Search}" />
+          <TextBlock Text="No games found in saved folders." IsVisible="{Binding IsLibraryEmpty}" />
+          <ItemsControl ItemsSource="{Binding Games}">
+            <ItemsControl.ItemTemplate><DataTemplate x:DataType="library:GameEntry">
+              <Border Classes="card" Margin="0,0,0,12"><StackPanel Spacing="8">
+                <TextBlock Text="{Binding Title}" Classes="section" />
+                <TextBlock Text="{Binding TitleId}" />
+                <TextBlock Text="{Binding Directory}" TextWrapping="Wrap" />
+              </StackPanel></Border>
+            </DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <StackPanel IsVisible="{Binding IsSettings}" Spacing="24">
+          <Border Classes="card"><StackPanel Spacing="16">
+            <TextBlock Text="Appearance" Classes="section" />
+            <TextBlock Text="Choose light, dark, or follow your system theme." TextWrapping="Wrap" />
+            <WrapPanel><Button Content="System" Click="SystemTheme" Margin="0,0,12,12" /><Button Content="Light" Click="LightTheme" Margin="0,0,12,12" /><Button Content="Dark" Click="DarkTheme" /></WrapPanel>
+            <TextBlock Text="{Binding ThemeDescription}" />
+          </StackPanel></Border>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</Window>

@@ -27,7 +27,19 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'src/**/*.csproj', 'tests/**/*.csproj') }}
       - run: dotnet restore PSNReborn.slnx
-      - run: dotnet format PSNReborn.slnx --no-restore --verify-no-changes
+      - name: Verify formatting
+        id: format
+        run: dotnet format PSNReborn.slnx --no-restore --verify-no-changes
+      - name: Export formatter correction on failure
+        if: failure() && steps.format.outcome == 'failure' && runner.os == 'Linux'
+        run: |
+          dotnet format PSNReborn.slnx --no-restore
+          git diff --binary --output=format.patch
+      - uses: actions/upload-artifact@v4
+        if: failure() && steps.format.outcome == 'failure' && runner.os == 'Linux'
+        with:
+          name: rewrite-format
+          path: format.patch
       - run: dotnet build PSNReborn.slnx --no-restore --configuration Release
       - run: dotnet test PSNReborn.slnx --no-build --configuration Release --logger trx --results-directory TestResults
       - uses: actions/upload-artifact@v4

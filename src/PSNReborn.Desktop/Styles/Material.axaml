@@ -1,0 +1,70 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="Surface">#FFFBFF</SolidColorBrush>
+          <SolidColorBrush x:Key="SurfaceContainer">#F1ECF5</SolidColorBrush>
+          <SolidColorBrush x:Key="OnSurface">#1D1B20</SolidColorBrush>
+          <SolidColorBrush x:Key="Primary">#67508F</SolidColorBrush>
+          <SolidColorBrush x:Key="OnPrimary">#FFFFFF</SolidColorBrush>
+          <SolidColorBrush x:Key="PrimaryContainer">#EADDFF</SolidColorBrush>
+          <SolidColorBrush x:Key="OnPrimaryContainer">#241047</SolidColorBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="Surface">#141218</SolidColorBrush>
+          <SolidColorBrush x:Key="SurfaceContainer">#211F26</SolidColorBrush>
+          <SolidColorBrush x:Key="OnSurface">#E6E0E9</SolidColorBrush>
+          <SolidColorBrush x:Key="Primary">#CBB8FF</SolidColorBrush>
+          <SolidColorBrush x:Key="OnPrimary">#38265B</SolidColorBrush>
+          <SolidColorBrush x:Key="PrimaryContainer">#4F3C73</SolidColorBrush>
+          <SolidColorBrush x:Key="OnPrimaryContainer">#EADDFF</SolidColorBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <CornerRadius x:Key="CardShape">28</CornerRadius>
+      <CornerRadius x:Key="ButtonShape">26</CornerRadius>
+      <CornerRadius x:Key="InputShape">20</CornerRadius>
+      <Thickness x:Key="CardPadding">24</Thickness>
+      <Thickness x:Key="PagePadding">40</Thickness>
+      <Thickness x:Key="ButtonPadding">24,12</Thickness>
+      <x:Double x:Key="BodySize">16</x:Double>
+      <x:Double x:Key="TitleSize">36</x:Double>
+      <x:Double x:Key="SectionSize">22</x:Double>
+      <x:Double x:Key="TouchHeight">52</x:Double>
+    </ResourceDictionary>
+  </Styles.Resources>
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource Surface}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnSurface}" />
+    <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+    <Setter Property="FontFamily" Value="Segoe UI Variable, Segoe UI, Noto Sans, sans-serif" />
+  </Style>
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource SurfaceContainer}" />
+    <Setter Property="CornerRadius" Value="{StaticResource CardShape}" />
+    <Setter Property="Padding" Value="{StaticResource CardPadding}" />
+  </Style>
+  <Style Selector="TextBlock.title"><Setter Property="FontSize" Value="{StaticResource TitleSize}" /><Setter Property="FontWeight" Value="Bold" /></Style>
+  <Style Selector="TextBlock.section"><Setter Property="FontSize" Value="{StaticResource SectionSize}" /></Style>
+  <Style Selector="Button">
+    <Setter Property="MinHeight" Value="{StaticResource TouchHeight}" />
+    <Setter Property="Padding" Value="{StaticResource ButtonPadding}" />
+    <Setter Property="CornerRadius" Value="{StaticResource ButtonShape}" />
+    <Setter Property="Background" Value="{DynamicResource Primary}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnPrimary}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter Name="PART_ContentPresenter" Background="{TemplateBinding Background}"
+                          CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}"
+                          Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                          HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button:pointerover"><Setter Property="Opacity" Value="0.90" /></Style>
+  <Style Selector="Button:pressed"><Setter Property="Opacity" Value="0.76" /></Style>
+  <Style Selector="Button:disabled"><Setter Property="Opacity" Value="0.38" /></Style>
+  <Style Selector="Button.tonal"><Setter Property="Background" Value="{DynamicResource PrimaryContainer}" /><Setter Property="Foreground" Value="{DynamicResource OnPrimaryContainer}" /></Style>
+  <Style Selector="TextBox"><Setter Property="CornerRadius" Value="{StaticResource InputShape}" /><Setter Property="MinHeight" Value="{StaticResource TouchHeight}" /></Style>
+</Styles>

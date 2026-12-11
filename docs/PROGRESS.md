@@ -89,3 +89,15 @@ No acceptance item may be marked complete from source inspection alone.
   download-history migration. Settings feature is not yet complete.
 - Avalonia desktop, visual snapshots, updater, downloads, firmware, installer,
   package validation and release remain outstanding.
+
+## Desktop implementation in progress
+
+Avalonia 12.2.1 desktop now connects Home/Games/Settings to the settings and
+library services. Folder picker persists roots; search filters real metadata;
+theme buttons persist light/dark/system and apply native system tracking.
+Material resources centralize light/dark colors, shapes, spacing and typography.
+SimpleTheme supplies base control infrastructure; buttons and cards have explicit
+PSN Material styling. This is not yet full visual parity: accent palettes, motion,
+responsive navigation, focus treatments and remaining controls/screens need work.
+Brand asset remains linked to original file until safe final cleanup.
+No desktop build, screenshots or runtime verification claimed yet.
