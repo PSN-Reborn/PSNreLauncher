@@ -38,8 +38,9 @@ if ($PreviousSetup) {
     }
     $shell = New-Object -ComObject WScript.Shell
     foreach ($link in $links) {
-        $actualTarget = $shell.CreateShortcut($link).TargetPath
-        if ($actualTarget -ne (Join-Path $target $LauncherName)) {
+        $actualTarget = [IO.Path]::GetFullPath(($shell.CreateShortcut($link).TargetPath).Trim('"'))
+        $expectedTarget = [IO.Path]::GetFullPath((Join-Path $target $LauncherName))
+        if (![string]::Equals($actualTarget, $expectedTarget, [StringComparison]::OrdinalIgnoreCase)) {
             throw "Upgrade shortcut target mismatch: $link points to '$actualTarget'."
         }
     }
