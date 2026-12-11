@@ -168,3 +168,8 @@ downloads and hashes official RPCS3 `0.0.44-20769` against the reviewed pin,
 and produces a ZIP checked after Unicode-path extraction. Checksum and RPCS3
 ownership verification are gated before artifact upload. This is a portable
 candidate; setup, GUI runtime, and license review still need acceptance.
+
+Windows ISO import core now uses read-only disk mounting, one-volume and
+PS3_GAME structure checks, encoded noninteractive PowerShell, guaranteed
+dismount, staged copy, and failure cleanup. Desktop picker wiring and hosted
+hardware acceptance remain open.

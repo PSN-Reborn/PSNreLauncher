@@ -30,7 +30,8 @@ public static class GameLibrary
                 if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
                     continue;
                 foreach (var child in Directory.EnumerateDirectories(directory))
-                    pending.Push(child);
+                    if (!Path.GetFileName(child).StartsWith(".psn-disc-", StringComparison.Ordinal))
+                        pending.Push(child);
                 var sfo = Path.Combine(directory, "PARAM.SFO");
                 if (!File.Exists(sfo) || !File.Exists(Path.Combine(directory, "USRDIR", "EBOOT.BIN")))
                     continue;
