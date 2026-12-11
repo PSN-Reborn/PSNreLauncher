@@ -81,6 +81,13 @@ jobs:
           $dumpbin = Get-ChildItem "$installation/VC/Tools/MSVC/*/bin/Hostx64/x64/dumpbin.exe" | Select-Object -Last 1
           if (!$dumpbin) { throw 'dumpbin unavailable for dependency diagnostics.' }
           $payload = "$env:RUNNER_TEMP/rpcs3-runtime/payload"
+          if (!(Test-Path -LiteralPath $payload)) {
+            $payload = "$env:RUNNER_TEMP/launcher-service-runtime/rpcs3"
+          }
+          $source = Join-Path $payload 'log/RPCS3.log'
+          if (Test-Path -LiteralPath $source) {
+            Copy-Item -LiteralPath $source -Destination "$diagnostics/launcher-service-RPCS3.log"
+          }
           Get-ChildItem $payload -Recurse -File | Select-Object FullName,Length | Out-File "$diagnostics/payload-files.txt"
           foreach ($binary in (Get-ChildItem $payload -File | Where-Object Extension -in '.exe','.dll')) {
             & $dumpbin.FullName /dependents $binary.FullName | Out-File "$diagnostics/$($binary.Name)-imports.txt"
