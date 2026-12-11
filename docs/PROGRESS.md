@@ -230,6 +230,13 @@ HTTPS without URL credentials, shows state/progress/speed/error, and supports
 cancel/retry. Desktop close awaits active download cleanup. Hosted compile and
 queue tests pending for this change.
 
+Queue now persists transfer IDs and resumes interrupted files with strong ETag
+and `Content-Range` validation. Unsafe redirects and encoded range responses
+are rejected. Launcher update catalog now validates GitHub repository asset URLs,
+SHA-256 digests, release versions and redirect hosts before download; installed
+launcher UI can stage verified Setup.exe and hand off after RPCS3 process
+exclusion. Hosted verification pending.
+
 Earlier run `48881983755` downloaded the pinned RPCS3 and created the ZIP,
 then stopped in the verifier because PowerShell treated `-and` as a
 `Test-Path` parameter. The current verifier uses an explicit `-RequireSetup`

@@ -11,6 +11,7 @@ using PSNReborn.Core.Emulation;
 using PSNReborn.Core.Firmware;
 using PSNReborn.Core.Library;
 using PSNReborn.Core.Settings;
+using PSNReborn.Core.Updates;
 
 namespace PSNReborn.Desktop;
 
@@ -21,11 +22,14 @@ public sealed partial class MainWindow : Window
     private readonly Rpcs3Process? emulator;
     private readonly string supportDirectory;
     private readonly HttpClient downloadHttp = new(new HttpClientHandler { AllowAutoRedirect = false });
+    private readonly HttpClient releaseHttp = new(new HttpClientHandler { AllowAutoRedirect = false });
     private readonly DownloadQueue downloads;
     private readonly DispatcherTimer downloadRefresh = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private Task? downloadHistoryLoad;
     private bool closingDownloads;
     private bool downloadsClosed;
+    private ReleaseAsset? launcherUpdate;
+    private CancellationTokenSource? launcherUpdateDownload;
     private CancellationTokenSource? firmwareDownload;
 
     public MainWindow()
@@ -129,6 +133,7 @@ public sealed partial class MainWindow : Window
         closingDownloads = true;
         downloadRefresh.Stop();
         firmwareDownload?.Cancel();
+        launcherUpdateDownload?.Cancel();
         await ExecuteAsync(async () =>
         {
             if (downloadHistoryLoad is not null)
@@ -136,8 +141,86 @@ public sealed partial class MainWindow : Window
             await downloads.DisposeAsync();
         });
         downloadHttp.Dispose();
+        releaseHttp.Dispose();
         downloadsClosed = true;
         Dispatcher.UIThread.Post(() => Close());
+    }
+
+    private async void CheckLauncherUpdate(object? sender, RoutedEventArgs args)
+    {
+        CheckLauncherUpdateButton.IsEnabled = false;
+        ApplyLauncherUpdateButton.IsVisible = false;
+        launcherUpdate = null;
+        try
+        {
+            var installed = typeof(MainWindow).Assembly.GetName().Version ?? throw new InvalidOperationException("Launcher version missing.");
+            launcherUpdate = await new ReleaseCatalog(releaseHttp).CheckLauncherAsync(installed);
+            ApplyLauncherUpdateButton.IsVisible = launcherUpdate is not null && File.Exists(InstallationManifest);
+            LauncherUpdateStatus.Text = launcherUpdate switch
+            {
+                null => "No newer stable launcher release found.",
+                var available when ApplyLauncherUpdateButton.IsVisible => $"{available.Tag} is available.",
+                var available => $"{available.Tag} is available. Portable installations use the ZIP from GitHub Releases."
+            };
+        }
+        catch (Exception error)
+        {
+            LauncherUpdateStatus.Text = $"Update check failed: {error.Message}";
+        }
+        finally
+        {
+            CheckLauncherUpdateButton.IsEnabled = true;
+        }
+    }
+
+    private string InstallationManifest => Path.Combine(AppContext.BaseDirectory, "installation.json");
+
+    private async void ApplyLauncherUpdate(object? sender, RoutedEventArgs args)
+    {
+        if (launcherUpdate is not { } update || launcherUpdateDownload is not null || closingDownloads)
+            return;
+        using var cancellation = new CancellationTokenSource();
+        launcherUpdateDownload = cancellation;
+        CheckLauncherUpdateButton.IsEnabled = ApplyLauncherUpdateButton.IsEnabled = false;
+        LauncherUpdateProgress.IsVisible = LauncherUpdateProgress.IsIndeterminate = true;
+        string? directory = null;
+        try
+        {
+            if (!File.Exists(InstallationManifest))
+                throw new IOException("Only installed copies can apply launcher updates.");
+            directory = Path.Combine(supportDirectory, "updates", Guid.NewGuid().ToString("N"));
+            var destination = Path.Combine(directory, update.Name);
+            LauncherUpdateStatus.Text = $"Downloading {update.Tag} from GitHub Releases…";
+            await GitHubAssetDownload.DownloadAsync(releaseHttp, update, destination, cancellation.Token);
+            cancellation.Token.ThrowIfCancellationRequested();
+            await Emulator.WhileStoppedAsync(() =>
+            {
+                var start = new ProcessStartInfo(destination) { UseShellExecute = false, WorkingDirectory = directory };
+                start.ArgumentList.Add("--upgrade-after-exit");
+                start.ArgumentList.Add(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
+                start.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                using var setup = Process.Start(start) ?? throw new IOException("Update setup could not start.");
+                directory = null; // Setup is still using its executable.
+                IsEnabled = false;
+                Close();
+            });
+        }
+        catch (Exception error)
+        {
+            LauncherUpdateStatus.Text = $"Update failed: {error.Message}";
+        }
+        finally
+        {
+            launcherUpdateDownload = null;
+            LauncherUpdateProgress.IsVisible = false;
+            CheckLauncherUpdateButton.IsEnabled = ApplyLauncherUpdateButton.IsEnabled = true;
+            if (directory is not null && Directory.Exists(directory))
+            {
+                try { Directory.Delete(directory, recursive: true); }
+                catch (IOException error) { LauncherUpdateStatus.Text += $" Cleanup failed: {error.Message}"; }
+                catch (UnauthorizedAccessException error) { LauncherUpdateStatus.Text += $" Cleanup failed: {error.Message}"; }
+            }
+        }
     }
     private void ShowSetup(object? sender, RoutedEventArgs args) => model.Navigate("Setup");
     private async void RefreshLibrary(object? sender, RoutedEventArgs args) => await ExecuteAsync(model.RefreshAsync);

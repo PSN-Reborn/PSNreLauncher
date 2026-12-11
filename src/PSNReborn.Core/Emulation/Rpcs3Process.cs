@@ -12,6 +12,32 @@ public sealed class Rpcs3Process(Rpcs3Installation installation, string diagnost
 {
     private readonly SemaphoreSlim processGate = new(1, 1);
 
+    public async Task WhileStoppedAsync(Action action)
+    {
+        if (!await processGate.WaitAsync(0))
+            throw new InvalidOperationException("Close RPCS3 before applying an update.");
+        try
+        {
+            var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(installation.ExecutablePath));
+            try
+            {
+                // Any live RPCS3 instance may be using this installation's data directory.
+                if (processes.Any(process => !process.HasExited))
+                    throw new InvalidOperationException("Close all RPCS3 instances before applying an update.");
+            }
+            finally
+            {
+                foreach (var process in processes)
+                    process.Dispose();
+            }
+            action();
+        }
+        finally
+        {
+            processGate.Release();
+        }
+    }
+
     public Task<Rpcs3Exit> LaunchGameAsync(string directory, CancellationToken cancellationToken = default) =>
         RunAsync([FindGameExecutable(directory)], cancellationToken);
 
