@@ -22,6 +22,21 @@ jobs:
           if ($result.ExitCode -notin @(0, 1638, 3010)) { throw "Runtime installation failed: $($result.ExitCode)" }
       - name: Retrieve official RPCS3
         run: ./scripts/download_rpcs3.ps1 -OutputDirectory "$env:RUNNER_TEMP/rpcs3-runtime"
+      - name: Provide Vulkan loader for headless runner
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP 'vulkan-sdk.exe'
+          Invoke-WebRequest 'https://sdk.lunarg.com/sdk/download/1.4.363.1/windows/vulkansdk-windows-X64-1.4.363.1.exe' -OutFile $sdk
+          $signature = Get-AuthenticodeSignature $sdk
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'LunarG') {
+            throw 'Vulkan SDK signature verification failed.'
+          }
+          $result = Start-Process $sdk -ArgumentList '--accept-licenses --default-answer --confirm-command install' -Wait -PassThru
+          if ($result.ExitCode -ne 0) { throw "Vulkan SDK installation failed: $($result.ExitCode)" }
+          $loader = Get-ChildItem 'C:/VulkanSDK' -Recurse -Filter vulkan-1.dll |
+            Where-Object FullName -match '\\Bin\\vulkan-1\.dll$' | Select-Object -Last 1
+          if (!$loader) { throw 'Vulkan SDK x64 loader not found.' }
+          Copy-Item $loader.FullName "$env:RUNNER_TEMP/rpcs3-runtime/payload/vulkan-1.dll"
       - name: Download and install official firmware
         run: ./scripts/verify_firmware_runtime.ps1 -EmulatorDirectory "$env:RUNNER_TEMP/rpcs3-runtime/payload"
       - name: Diagnose native dependencies

@@ -8,6 +8,11 @@ version text.
 
 ## Current evidence
 
+Dependency diagnostics from run `48823158981` show a direct dependency on
+`vulkan-1.dll`, absent from the official RPCS3 archive. The CI-only runtime check
+now supplies the x64 Vulkan loader from the signed LunarG SDK, version
+`1.4.363.1`. This is a hypothesis to test, not proof of a successful installation.
+
 HTTP run https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48820787975
 downloaded the official PUP and passed its header check. RPCS3 then exited with
 `-1073741515` (`0xC0000135`, missing DLL) before firmware installation.
@@ -26,8 +31,9 @@ The remote certificate is invalid according to the validation procedure:
 RemoteCertificateNameMismatch
 ```
 
-Allowing redirects did not fix it. Certificate checking stays enabled; the
-workflow does not fall back to an unauthenticated HTTP download. This result
+Allowing redirects did not fix it. Following explicit user approval, the
+workflow now preserves Sony's HTTP link retrieved from its HTTPS support page.
+HTTP does not authenticate downloaded firmware bytes. This earlier result
 does not prove manual installation works or that the RPCS3 CLI completes an
 installation. Neither automatic nor manual firmware installation has passed
 runtime verification yet.
