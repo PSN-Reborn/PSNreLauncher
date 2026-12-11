@@ -359,6 +359,7 @@ class _Rpcs3UpdateCardState extends ConsumerState<_Rpcs3UpdateCard> {
             archive: archive,
             emulator: emulator.emulatorDirectory,
             digest: info.digest,
+            version: info.version,
           ));
       ref.invalidate(statusProvider);
       if (mounted) setState(() { message = output; release = null; });

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -23,6 +24,7 @@ class Rpcs3UpdateService {
     required File archive,
     required Directory emulator,
     required String digest,
+    required String version,
   }) async {
     await verifyArchive(archive, digest);
     final temp = await Directory.systemTemp.createTemp('psn-rpcs3-update-');
@@ -48,6 +50,12 @@ class Rpcs3UpdateService {
       if (result.exitCode != 0) {
         throw StateError('RPCS3 update failed: ${result.stderr}');
       }
+      final metadata = File('${emulator.parent.path}/rpcs3.json');
+      await metadata.writeAsString(jsonEncode({
+        'tag': version,
+        'sha256': digest,
+        'name': archive.uri.pathSegments.last,
+      }), flush: true);
       return result.stdout.toString();
     } finally {
       await temp.delete(recursive: true);
