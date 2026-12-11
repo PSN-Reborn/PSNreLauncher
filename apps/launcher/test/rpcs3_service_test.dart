@@ -22,7 +22,8 @@ void main() {
     expect(status.firmwareInstalled, isFalse);
   });
 
-  test('discovers bundled executable under supplied application root', () async {
+  test('discovers bundled executable under supplied application root',
+      () async {
     final executable = File('${root.path}/rpcs3/rpcs3.exe');
     await executable.create(recursive: true);
     expect(service.executable?.path, executable.path);
@@ -58,6 +59,7 @@ void main() {
   test('rejects renamed non-PUP files before starting RPCS3', () async {
     final pup = File('${root.path}/PS3UPDAT.PUP');
     await pup.writeAsString('<html>download failed</html>');
-    await expectLater(Rpcs3Service.validateFirmware(pup), throwsFormatException);
+    await expectLater(
+        Rpcs3Service.validateFirmware(pup), throwsFormatException);
   });
 }
