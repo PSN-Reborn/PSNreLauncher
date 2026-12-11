@@ -10,12 +10,20 @@ import 'package:shared_ui/shared_ui.dart';
 import 'services/rpcs3_service.dart';
 import 'services/settings_service.dart';
 import 'services/game_library_service.dart';
+import 'services/download_queue.dart';
+import 'downloads_page.dart';
+import 'firmware_page.dart';
 
 final settingsProvider = Provider<SettingsService>((ref) {
   throw StateError('Settings provider was not initialized.');
 });
 
 final rpcs3Provider = Provider<Rpcs3Service>((ref) => Rpcs3Service());
+final downloadQueueProvider = Provider<DownloadQueue>((ref) {
+  final queue = DownloadQueue();
+  ref.onDispose(queue.dispose);
+  return queue;
+});
 final statusProvider = FutureProvider<Rpcs3Status>(
   (ref) => ref.watch(rpcs3Provider).inspect(),
 );
@@ -54,19 +62,24 @@ class PsnApp extends StatelessWidget {
   }
 }
 
-class Shell extends StatefulWidget {
+class Shell extends ConsumerStatefulWidget {
   const Shell({super.key});
 
   @override
   State<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> {
-  static const pages = [HomePage(), LibraryPage(), SettingsPage()];
+class _ShellState extends ConsumerState<Shell> {
   int selectedIndex = 0;
 
   @override
   Widget build(BuildContext context) {
+    final pages = [
+      const HomePage(),
+      const LibraryPage(),
+      DownloadsPage(queue: ref.watch(downloadQueueProvider)),
+      const SettingsPage(),
+    ];
     return Scaffold(
       body: Row(
         children: [
@@ -82,6 +95,8 @@ class _ShellState extends State<Shell> {
                   icon: Icon(Icons.home_rounded), label: Text('Home')),
               NavigationRailDestination(
                   icon: Icon(Icons.grid_view_rounded), label: Text('Library')),
+              NavigationRailDestination(
+                  icon: Icon(Icons.download_rounded), label: Text('Downloads')),
               NavigationRailDestination(
                   icon: Icon(Icons.settings_rounded), label: Text('Settings')),
             ],
@@ -247,75 +262,28 @@ class SettingsPage extends StatelessWidget {
             onTap: () => context.push('/setup'),
           ),
         ),
+        ExpressiveCard(
+          child: ListTile(
+            leading: const Icon(Icons.security_rounded),
+            title: const Text('PS3 firmware'),
+            subtitle: const Text('Open automatic or manual firmware setup'),
+            onTap: () => context.push('/setup'),
+          ),
+        ),
       ],
     );
   }
 }
 
-class SetupPage extends ConsumerStatefulWidget {
+class SetupPage extends ConsumerWidget {
   const SetupPage({super.key});
 
   @override
-  ConsumerState<SetupPage> createState() => _SetupPageState();
-}
-
-class _SetupPageState extends ConsumerState<SetupPage> {
-  String? message;
-  bool installing = false;
-
-  Future<void> chooseFirmware() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.any);
-    final path = result?.files.single.path;
-    if (path == null) return;
-    if (!path.toLowerCase().endsWith('ps3updat.pup')) {
-      setState(() => message = 'Select a file named PS3UPDAT.PUP.');
-      return;
-    }
-    setState(() {
-      installing = true;
-      message = 'Installing firmware…';
-    });
-    try {
-      await ref.read(rpcs3Provider).installFirmware(File(path));
-      if (!mounted) return;
-      setState(() => message = 'Firmware installation verified.');
-      ref.invalidate(statusProvider);
-    } catch (error) {
-      if (mounted) setState(() => message = error.toString());
-    } finally {
-      if (mounted) setState(() => installing = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('First-run setup')),
-      body: Padding(
-        padding: const EdgeInsets.all(40),
-        child: ListView(children: [
-          const BrandMark(size: 72),
-          const SizedBox(height: 24),
-          Text('Welcome to PSN Reborn',
-              style: Theme.of(context).textTheme.displaySmall),
-          const SizedBox(height: 8),
-          const Text(
-              'Install PS3 firmware from a file you provide. Firmware is never bundled.'),
-          const SizedBox(height: 32),
-          ExpressiveCard(
-              child: ListTile(
-                  leading: const Icon(Icons.folder_open_rounded),
-                  title: const Text('Install firmware manually'),
-                  subtitle:
-                      const Text('Choose PS3UPDAT.PUP and pass it to RPCS3.'),
-                  trailing: FilledButton(
-                      onPressed: installing ? null : chooseFirmware,
-                      child: const Text('Choose file')))),
-          if (message != null)
-            Padding(
-                padding: const EdgeInsets.only(top: 20), child: Text(message!)),
-        ]),
-      ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    return FirmwarePage(
+      queue: ref.watch(downloadQueueProvider),
+      rpcs3: ref.watch(rpcs3Provider),
+      onInstalled: () => ref.invalidate(statusProvider),
     );
   }
 }
