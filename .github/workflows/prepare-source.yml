@@ -22,9 +22,11 @@ jobs:
         run: |
           foreach ($app in @('launcher', 'installer')) {
             $name = if ($app -eq 'launcher') { 'psn_reborn' } else { 'psn_reborn_installer' }
-            flutter create --platforms=windows --project-name=$name --org=org.psnreborn --no-pub "$env:RUNNER_TEMP/$app"
-            if ($LASTEXITCODE -ne 0) { throw 'Windows runner generation failed' }
-            Copy-Item "$env:RUNNER_TEMP/$app/windows" "apps/$app/windows" -Recurse -Force
+            if (!(Test-Path "apps/$app/windows")) {
+              flutter create --platforms=windows --project-name=$name --org=org.psnreborn --no-pub "$env:RUNNER_TEMP/$app"
+              if ($LASTEXITCODE -ne 0) { throw 'Windows runner generation failed' }
+              Copy-Item "$env:RUNNER_TEMP/$app/windows" "apps/$app/windows" -Recurse
+            }
             Push-Location "apps/$app"
             flutter pub get
             if ($LASTEXITCODE -ne 0) { throw 'Dependency resolution failed' }

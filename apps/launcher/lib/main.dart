@@ -9,6 +9,7 @@ import 'package:shared_ui/shared_ui.dart';
 
 import 'services/rpcs3_service.dart';
 import 'services/settings_service.dart';
+import 'services/game_library_service.dart';
 
 final settingsProvider = Provider<SettingsService>((ref) {
   throw StateError('Settings provider was not initialized.');
@@ -156,17 +157,59 @@ class _StatusCard extends StatelessWidget {
   }
 }
 
-class LibraryPage extends StatelessWidget {
+class LibraryPage extends ConsumerStatefulWidget {
   const LibraryPage({super.key});
 
   @override
+  ConsumerState<LibraryPage> createState() => _LibraryPageState();
+}
+
+class _LibraryPageState extends ConsumerState<LibraryPage> {
+  final roots = <Directory>[];
+  List<GameEntry> games = [];
+  bool scanning = false;
+
+  Future<void> addDirectory() async {
+    final path = await FilePicker.platform.getDirectoryPath();
+    if (path == null) return;
+    roots.add(Directory(path));
+    await refresh();
+  }
+
+  Future<void> refresh() async {
+    setState(() => scanning = true);
+    try {
+      final result = await GameLibraryService().scan(roots);
+      if (mounted) setState(() => games = result);
+    } finally {
+      if (mounted) setState(() => scanning = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(Icons.library_music_rounded, size: 72),
-        SizedBox(height: 16),
-        Text('No games found'),
-        Text('Add an RPCS3 game directory in Settings.'),
+    return Padding(
+      padding: const EdgeInsets.all(40),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Text('Library', style: Theme.of(context).textTheme.displaySmall),
+          const Spacer(),
+          IconButton(onPressed: scanning ? null : refresh, icon: const Icon(Icons.refresh_rounded), tooltip: 'Refresh'),
+          FilledButton.icon(onPressed: scanning ? null : addDirectory, icon: const Icon(Icons.folder_open_rounded), label: const Text('Add directory')),
+        ]),
+        const SizedBox(height: 24),
+        if (scanning) const LinearProgressIndicator(),
+        Expanded(
+          child: games.isEmpty
+              ? const Center(child: Text('No games found. Add an RPCS3 game directory.'))
+              : ListView.builder(
+                  itemCount: games.length,
+                  itemBuilder: (context, index) {
+                    final game = games[index];
+                    return ExpressiveCard(child: ListTile(leading: const Icon(Icons.sports_esports_rounded), title: Text(game.title), subtitle: Text('${game.titleId}\n${game.path.path}'), isThreeLine: true));
+                  },
+                ),
+        ),
       ]),
     );
   }
