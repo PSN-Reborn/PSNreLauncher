@@ -43,7 +43,7 @@ class DownloadService {
     await client.download(
       uri.toString(),
       temporary.path,
-      options: Options(followRedirects: false),
+      options: Options(followRedirects: true),
       cancelToken: cancelToken,
       deleteOnError: false,
       onReceiveProgress: (received, total) {

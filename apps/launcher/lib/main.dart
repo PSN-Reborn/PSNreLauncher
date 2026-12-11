@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import 'services/rpcs3_service.dart';
@@ -13,6 +14,7 @@ import 'services/game_library_service.dart';
 import 'services/download_queue.dart';
 import 'downloads_page.dart';
 import 'firmware_page.dart';
+import 'services/update_service.dart';
 
 final settingsProvider = Provider<SettingsService>((ref) {
   throw StateError('Settings provider was not initialized.');
@@ -27,6 +29,7 @@ final downloadQueueProvider = Provider<DownloadQueue>((ref) {
 final statusProvider = FutureProvider<Rpcs3Status>(
   (ref) => ref.watch(rpcs3Provider).inspect(),
 );
+final updateServiceProvider = Provider<UpdateService>((ref) => UpdateService());
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -130,8 +133,99 @@ class HomePage extends ConsumerWidget {
           ExpressiveCard(
               child:
                   _StatusCard(status: status, rpcs3: ref.read(rpcs3Provider))),
+          const SizedBox(height: 16),
+          const _UpdateCard(),
         ],
       ),
+    );
+  }
+}
+
+class _UpdateCard extends ConsumerStatefulWidget {
+  const _UpdateCard();
+
+  @override
+  ConsumerState<_UpdateCard> createState() => _UpdateCardState();
+}
+
+class _UpdateCardState extends ConsumerState<_UpdateCard> {
+  ReleaseInfo? release;
+  DownloadTask? task;
+  String? message;
+  bool checking = false;
+
+  Future<void> check() async {
+    setState(() {
+      checking = true;
+      message = null;
+    });
+    try {
+      final result = await ref.read(updateServiceProvider).latestLauncherRelease(
+            currentVersion: '0.1.0',
+          );
+      if (!mounted) return;
+      setState(() {
+        release = result;
+        message = result == null ? 'PSN Reborn is up to date.' : null;
+      });
+    } catch (error) {
+      if (mounted) setState(() => message = 'Update check failed: $error');
+    } finally {
+      if (mounted) setState(() => checking = false);
+    }
+  }
+
+  Future<void> downloadAndApply() async {
+    final info = release;
+    if (info == null) return;
+    final directory = await getApplicationSupportDirectory();
+    final destination = File(
+      '${directory.path}/updates/${info.version}/PSN-Reborn-Setup-x64.exe',
+    );
+    try {
+      if (await destination.exists()) await destination.delete();
+      final next = ref.read(downloadQueueProvider).enqueue(info.assetUrl, destination);
+      setState(() => task = next);
+      await next.finished;
+      if (!mounted) return;
+      if (next.state != DownloadState.completed) {
+        setState(() => message = 'Update download ${next.state.name}: ${next.error}');
+        return;
+      }
+      final target = File(Platform.resolvedExecutable).parent.path;
+      await Process.start(destination.path, ['--upgrade', target], mode: ProcessStartMode.detached);
+      exit(0);
+    } catch (error) {
+      if (mounted) setState(() => message = 'Update failed: $error');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentTask = task;
+    return ExpressiveCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Updates', style: Theme.of(context).textTheme.titleLarge),
+        Text(release == null
+            ? 'Check launcher updates from GitHub Releases.'
+            : 'Version ${release!.version} available.'),
+        if (currentTask?.state == DownloadState.downloading)
+          LinearProgressIndicator(value: currentTask?.progress?.fraction),
+        if (message != null) SelectableText(message!),
+        Wrap(spacing: 12, children: [
+          FilledButton.tonal(
+            onPressed: checking ? null : check,
+            child: Text(checking ? 'Checking…' : 'Check for updates'),
+          ),
+          if (release != null)
+            FilledButton(
+              onPressed: currentTask?.state == DownloadState.downloading
+                  ? null
+                  : downloadAndApply,
+              child: const Text('Download & apply update'),
+            ),
+        ]),
+      ]),
     );
   }
 }
