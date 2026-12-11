@@ -30,6 +30,10 @@ public sealed class Rpcs3ReleaseInstaller
 
     private static async Task ExtractAsync(ReleaseAsset asset, string archivePath, string stage, CancellationToken cancellationToken)
     {
+        // Official RPCS3 7z archives can declare a 64 MiB-plus LZMA2 history.
+        // Archive is already SHA-256 verified before decompression; retained
+        // output remains capped below.
+        DictionarySizeLimits.Lzma2 = 256L * 1024 * 1024;
         await using var input = File.OpenRead(archivePath);
         var digest = Convert.ToHexString(await SHA256.HashDataAsync(input, cancellationToken));
         if (!digest.Equals(asset.Sha256, StringComparison.OrdinalIgnoreCase))

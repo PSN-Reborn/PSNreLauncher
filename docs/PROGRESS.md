@@ -253,6 +253,10 @@ RPCS3 archive reader, portable update controls, About, and compact navigation.
 Remaining update acceptance: test an actual official archive through the C#
 extraction and transaction, exercise packaged launcher handoff and preserve
 installer ownership when supporting standalone RPCS3 updates on installed copies.
+Run `48888380637` exposed two archive-test issues: ZIP extraction required a
+non-solid entry path, and macOS temp path `/var` is a compatibility link. Both
+are fixed in later commits; official 7z extraction also raises SharpCompress's
+LZMA2 limit to 256 MiB only after archive digest verification.
 
 Earlier run `48881983755` downloaded the pinned RPCS3 and created the ZIP,
 then stopped in the verifier because PowerShell treated `-and` as a
