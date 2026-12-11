@@ -33,8 +33,11 @@ jobs:
           }
           $result = Start-Process $sdk -ArgumentList '--accept-licenses --default-answer --confirm-command install' -Wait -PassThru
           if ($result.ExitCode -ne 0) { throw "Vulkan SDK installation failed: $($result.ExitCode)" }
-          $loader = Get-ChildItem 'C:/VulkanSDK' -Recurse -Filter vulkan-1.dll |
-            Where-Object FullName -match '\\Bin\\vulkan-1\.dll$' | Select-Object -Last 1
+          $loader = Get-Item "$env:WINDIR/System32/vulkan-1.dll" -ErrorAction SilentlyContinue
+          if (!$loader) {
+            $loader = Get-ChildItem 'C:/VulkanSDK' -Recurse -Filter vulkan-1.dll |
+              Where-Object FullName -match '\\(Bin|x64)\\vulkan-1\.dll$' | Select-Object -Last 1
+          }
           if (!$loader) { throw 'Vulkan SDK x64 loader not found.' }
           Copy-Item $loader.FullName "$env:RUNNER_TEMP/rpcs3-runtime/payload/vulkan-1.dll"
       - name: Download and install official firmware
