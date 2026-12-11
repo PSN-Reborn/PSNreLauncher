@@ -49,10 +49,13 @@ if ($LauncherName -eq 'PSNReborn.Desktop.exe') {
             $restarted = @(Get-Process -Name 'PSNReborn.Desktop' | Where-Object { $_.Path -eq $launcherPath })
             if ($restarted.Count -ne 1) { throw 'Update setup did not restart exactly one launcher.' }
             try {
-                Wait-LauncherWindow $restarted[0]
-                if (!$restarted[0].CloseMainWindow() -or !$restarted[0].WaitForExit(15000) -or $restarted[0].ExitCode -ne 0) {
-                    throw 'Updated launcher did not close cleanly.'
-                }
+                $updated = $restarted[0]
+                # Keep the native handle open so ExitCode is still available after exit.
+                $null = $updated.Handle
+                Wait-LauncherWindow $updated
+                if (!$updated.CloseMainWindow()) { throw 'Could not request updated launcher window close.' }
+                if (!$updated.WaitForExit(30000)) { throw 'Updated launcher did not close within 30 seconds.' }
+                if ($updated.ExitCode -ne 0) { throw "Updated launcher exit code: $($updated.ExitCode)." }
             } finally { $restarted[0].Dispose() }
         } finally { $handoff.Dispose() }
     } finally { $launcher.Dispose() }

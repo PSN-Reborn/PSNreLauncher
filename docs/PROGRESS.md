@@ -271,3 +271,8 @@ checking Unicode save retention in the updated tree and backup. Windows artifact
 This exercised a same-build archive replacement, not a live version change.
 Onboarding now requires detected firmware files before completion, with a
 separate defer action. Interactive acceptance remains open.
+
+Run `48892224029` passed Ubuntu/macOS and 46 tests per matrix after adding
+DPAPI-backed optional PSNserver session persistence. Windows reached package
+smoke and exposed launcher close sequencing in the new update handoff check;
+the updated smoke now waits up to 30 seconds for Avalonia's asynchronous close.
