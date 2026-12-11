@@ -58,7 +58,8 @@ class _InstallerPageState extends State<InstallerPage> {
     setState(() {
       working = true;
       error = null;
-      operation = uninstall ? 'Removing application files' : 'Preparing payload';
+      operation =
+          uninstall ? 'Removing application files' : 'Preparing payload';
     });
     try {
       final engine = widget.engine;
@@ -123,13 +124,18 @@ class _InstallerPageState extends State<InstallerPage> {
                 const SizedBox(height: 24),
                 Text(
                   complete
-                      ? (uninstall ? 'PSN Reborn removed' : 'PSN Reborn is ready!')
-                      : (uninstall ? 'Uninstall PSN Reborn' : 'Welcome to PSN Reborn'),
+                      ? (uninstall
+                          ? 'PSN Reborn removed'
+                          : 'PSN Reborn is ready!')
+                      : (uninstall
+                          ? 'Uninstall PSN Reborn'
+                          : 'Welcome to PSN Reborn'),
                   style: Theme.of(context).textTheme.displaySmall,
                 ),
                 const SizedBox(height: 24),
                 if (uninstall)
-                  const Text('Removes unchanged application files and shortcuts. '
+                  const Text(
+                      'Removes unchanged application files and shortcuts. '
                       'Firmware, games, saves, settings and modified files stay.'),
                 if (!uninstall && step == 0 && !complete)
                   const Text('Install launcher and bundled RPCS3. '
@@ -138,17 +144,22 @@ class _InstallerPageState extends State<InstallerPage> {
                   TextField(
                     controller: destination,
                     enabled: !working,
-                    decoration: const InputDecoration(labelText: 'Installation directory'),
+                    decoration: const InputDecoration(
+                        labelText: 'Installation directory'),
                   ),
                   SwitchListTile(
                     title: const Text('Desktop shortcut'),
                     value: desktop,
-                    onChanged: working ? null : (value) => setState(() => desktop = value),
+                    onChanged: working
+                        ? null
+                        : (value) => setState(() => desktop = value),
                   ),
                   SwitchListTile(
                     title: const Text('Start Menu shortcut'),
                     value: startMenu,
-                    onChanged: working ? null : (value) => setState(() => startMenu = value),
+                    onChanged: working
+                        ? null
+                        : (value) => setState(() => startMenu = value),
                   ),
                 ],
                 if (!uninstall && step == 2 && !complete)
@@ -168,15 +179,19 @@ class _InstallerPageState extends State<InstallerPage> {
                     if (!complete && !working && (uninstall || step == 2))
                       FilledButton(
                         onPressed: execute,
-                        child: Text(uninstall ? 'Confirm uninstall' : 'Install'),
+                        child:
+                            Text(uninstall ? 'Confirm uninstall' : 'Install'),
                       ),
                     if (!complete && !working && !uninstall && step < 2)
                       FilledButton(
                         onPressed: () => setState(() => step++),
-                        child: Text(step == 0 ? 'Get started' : 'Review installation'),
+                        child: Text(
+                            step == 0 ? 'Get started' : 'Review installation'),
                       ),
                     if (complete && !uninstall)
-                      FilledButton(onPressed: launch, child: const Text('Launch PSN Reborn')),
+                      FilledButton(
+                          onPressed: launch,
+                          child: const Text('Launch PSN Reborn')),
                     if (!working)
                       TextButton(
                         onPressed: () => exit(0),
