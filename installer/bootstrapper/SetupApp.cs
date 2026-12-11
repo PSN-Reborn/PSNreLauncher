@@ -88,7 +88,7 @@ internal static partial class Program
                 progress.IsVisible = true;
                 try
                 {
-                    await Task.Run(() =>
+                    await RunOnSetupThreadAsync(() =>
                     {
                         if (remove) Remove(target);
                         else if (upgrade) Upgrade(target);
@@ -118,6 +118,27 @@ internal static partial class Program
                 }
             };
             return window;
+        }
+
+        private static Task RunOnSetupThreadAsync(Action action)
+        {
+            // Windows shortcuts use apartment-threaded shell COM objects.
+            var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    action();
+                    completion.SetResult();
+                }
+                catch (Exception error)
+                {
+                    completion.SetException(error);
+                }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            return completion.Task;
         }
     }
 }

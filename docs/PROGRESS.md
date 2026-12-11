@@ -191,4 +191,20 @@ settings. Explicit import tests cover Unicode data and destination precedence.
 
 Desktop onboarding now opens when `SetupComplete` is false, supports game-folder
 selection, persists completion atomically, and returns to Home. Hosted UI build
-verification remains required.
+verification passed on Windows, Ubuntu and macOS in run `48881983755`.
+Ubuntu and macOS each reported 39 passed, 0 failed, 0 skipped. This is build
+evidence, not an interactive setup check.
+
+Run `48864831923` failed on `DownloadQueue` JSON deserialization overload
+resolution. `994c620` fixed the call, and all three verify jobs passed in
+`48880558897`. Queue concurrency fixes also passed Windows and Ubuntu with
+37 tests each in `48880961499`; a newer push cancelled its packaging job.
+
+Rewrite CI builds the Avalonia `Setup.exe` (`de29555`) with the same Windows
+payload as the portable ZIP. The installer keeps legacy build behavior behind
+a separate build option. The smoke test covers install to a Unicode path,
+shortcuts and registration, upgrade, locked-file rollback, uninstall, and save
+retention. Packaging uploads both artifacts with SHA-256 only after the checks
+pass. Run `48882311829` is the first hosted validation of this installer path.
+Pushes no longer cancel in-flight package checks. Interactive setup, license
+review and visual parity remain open.
