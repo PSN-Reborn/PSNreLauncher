@@ -1,4 +1,7 @@
-param([Parameter(Mandatory = $true)][string]$EmulatorDirectory)
+param(
+    [Parameter(Mandatory = $true)][string]$EmulatorDirectory,
+    [switch]$KeepPupForServiceTest
+)
 $ErrorActionPreference = 'Stop'
 $diagnostics = Join-Path $env:RUNNER_TEMP 'firmware-runtime'
 New-Item -ItemType Directory -Force $diagnostics | Out-Null
@@ -45,5 +48,5 @@ try {
     throw
 } finally {
     if ($process -and !$process.HasExited) { $process.Kill($true); $process.WaitForExit() }
-    if (Test-Path $pup) { Remove-Item $pup -Force }
+    if (!$KeepPupForServiceTest -and (Test-Path $pup)) { Remove-Item $pup -Force }
 }

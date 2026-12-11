@@ -6,7 +6,7 @@ permissions:
 jobs:
   firmware:
     runs-on: windows-2022
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Install official Visual C++ runtime
@@ -48,7 +48,27 @@ jobs:
           }
           Copy-Item $loader.FullName "$env:RUNNER_TEMP/rpcs3-runtime/payload/vulkan-1.dll"
       - name: Download and install official firmware
-        run: ./scripts/verify_firmware_runtime.ps1 -EmulatorDirectory "$env:RUNNER_TEMP/rpcs3-runtime/payload"
+        run: ./scripts/verify_firmware_runtime.ps1 -EmulatorDirectory "$env:RUNNER_TEMP/rpcs3-runtime/payload" -KeepPupForServiceTest
+      - name: Prepare Flutter cache tooling
+        run: choco install unzip -y --no-progress
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+      - name: Verify real firmware installation through launcher service
+        working-directory: apps/launcher
+        shell: pwsh
+        run: |
+          $env:PSN_FIRMWARE_TEST_ROOT = "$env:RUNNER_TEMP/launcher-service-runtime"
+          New-Item -ItemType Directory $env:PSN_FIRMWARE_TEST_ROOT | Out-Null
+          Move-Item "$env:RUNNER_TEMP/rpcs3-runtime/payload" "$env:PSN_FIRMWARE_TEST_ROOT/rpcs3"
+          Remove-Item "$env:PSN_FIRMWARE_TEST_ROOT/rpcs3/dev_flash" -Recurse -Force
+          $env:PSN_FIRMWARE_TEST_PUP = "$env:RUNNER_TEMP/PS3UPDAT.PUP"
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency validation failed.' }
+          flutter test runtime_test/firmware_runtime_test.dart
+          if ($LASTEXITCODE -ne 0) { throw 'Launcher firmware runtime test failed.' }
       - name: Diagnose native dependencies
         if: failure()
         shell: pwsh
@@ -77,3 +97,9 @@ jobs:
             ${{ runner.temp }}/firmware-runtime/*.log
           if-no-files-found: warn
           retention-days: 7
+      - name: Remove downloaded firmware
+        if: always()
+        run: |
+          if (Test-Path "$env:RUNNER_TEMP/PS3UPDAT.PUP") {
+            Remove-Item "$env:RUNNER_TEMP/PS3UPDAT.PUP" -Force
+          }
