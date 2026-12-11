@@ -217,16 +217,15 @@ internal static partial class Program
             File.WriteAllText(Path.Combine(staging, ManifestName),
                 JsonSerializer.Serialize(new Installation(target, next, previous.Shortcuts)));
 #if AVALONIA_INSTALLER
-            var legacyLauncher = Path.Combine(target, "psn_reborn.exe");
             var nextLauncher = Path.Combine(target, LauncherName);
-            var legacyShortcuts = new List<string>();
+            var existingShortcuts = new List<string>();
             foreach (var shortcut in previous.Shortcuts)
             {
                 if (shortcut != ShortcutPath(Environment.SpecialFolder.DesktopDirectory) &&
                     shortcut != ShortcutPath(Environment.SpecialFolder.Programs))
                     throw new IOException("Unexpected shortcut in installation manifest.");
                 if (File.Exists(shortcut))
-                    legacyShortcuts.Add(shortcut);
+                    existingShortcuts.Add(shortcut);
             }
 #endif
             Directory.CreateDirectory(backup);
@@ -248,7 +247,7 @@ internal static partial class Program
                 Progress("Applying update", added.Count, next.Length + 1);
             }
 #if AVALONIA_INSTALLER
-            foreach (var shortcut in legacyShortcuts)
+            foreach (var shortcut in existingShortcuts)
             {
                 var saved = Path.Combine(backup, Guid.NewGuid().ToString("N") + ".lnk");
                 File.Copy(shortcut, saved);

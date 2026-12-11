@@ -38,8 +38,9 @@ if ($PreviousSetup) {
     }
     $shell = New-Object -ComObject WScript.Shell
     foreach ($link in $links) {
-        if ($shell.CreateShortcut($link).TargetPath -ne (Join-Path $target $LauncherName)) {
-            throw "Upgrade left shortcut pointing to the old launcher: $link"
+        $actualTarget = $shell.CreateShortcut($link).TargetPath
+        if ($actualTarget -ne (Join-Path $target $LauncherName)) {
+            throw "Upgrade shortcut target mismatch: $link points to '$actualTarget'."
         }
     }
     Write-Output 'Upgraded installed official v0.1.0 to packaged Avalonia 2.0.'
