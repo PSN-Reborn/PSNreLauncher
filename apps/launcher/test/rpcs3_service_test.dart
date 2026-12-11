@@ -58,9 +58,6 @@ void main() {
   test('rejects renamed non-PUP files before starting RPCS3', () async {
     final pup = File('${root.path}/PS3UPDAT.PUP');
     await pup.writeAsString('<html>download failed</html>');
-    await expectLater(
-      Rpcs3Service.validateFirmware(pup),
-      throwsFormatException,
-    );
+    await expectLater(Rpcs3Service.validateFirmware(pup), throwsFormatException);
   });
 }
