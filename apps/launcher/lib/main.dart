@@ -16,6 +16,7 @@ import 'downloads_page.dart';
 import 'firmware_page.dart';
 import 'services/update_service.dart';
 import 'services/iso_import_service.dart';
+import 'services/rpcs3_update_service.dart';
 
 final settingsProvider = Provider<SettingsService>((ref) {
   throw StateError('Settings provider was not initialized.');
@@ -304,6 +305,85 @@ class _UpdateCardState extends ConsumerState<_UpdateCard> {
   }
 }
 
+class _Rpcs3UpdateCard extends ConsumerStatefulWidget {
+  const _Rpcs3UpdateCard();
+
+  @override
+  ConsumerState<_Rpcs3UpdateCard> createState() => _Rpcs3UpdateCardState();
+}
+
+class _Rpcs3UpdateCardState extends ConsumerState<_Rpcs3UpdateCard> {
+  Rpcs3ReleaseInfo? release;
+  bool busy = false;
+  String? message;
+
+  Future<void> check() async {
+    setState(() => busy = true);
+    try {
+      final status = await ref.read(rpcs3Provider).inspect();
+      final found = await ref.read(updateServiceProvider).latestRpcs3Release(
+            currentVersion: status.version,
+          );
+      if (mounted) {
+        setState(() {
+          release = found;
+          message = found == null ? 'RPCS3 is up to date.' : 'Available: ${found.version}';
+        });
+      }
+    } catch (error) {
+      if (mounted) setState(() => message = '$error');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> apply() async {
+    final info = release;
+    if (info == null || busy) return;
+    final emulator = ref.read(rpcs3Provider);
+    final queue = ref.read(downloadQueueProvider);
+    setState(() {
+      busy = true;
+      message = 'Downloading RPCS3. Progress and cancellation are in Downloads.';
+    });
+    try {
+      final support = await getApplicationSupportDirectory();
+      final archive = File('${support.path}/updates/${DateTime.now().microsecondsSinceEpoch}/${info.assetUrl.pathSegments.last}');
+      final task = queue.enqueue(info.assetUrl, archive);
+      await task.finished;
+      if (task.state != DownloadState.completed) {
+        throw StateError('Download ${task.state.name}: ${task.error}');
+      }
+      if (mounted) setState(() => message = 'Applying RPCS3 update. Keep launcher open.');
+      final output = await emulator.withExclusiveAccess(() => Rpcs3UpdateService.apply(
+            archive: archive,
+            emulator: emulator.emulatorDirectory,
+            digest: info.digest,
+          ));
+      ref.invalidate(statusProvider);
+      if (mounted) setState(() { message = output; release = null; });
+    } catch (error) {
+      if (mounted) setState(() => message = '$error');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ExpressiveCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('RPCS3 updates', style: Theme.of(context).textTheme.titleLarge),
+          const Text('Close RPCS3 before updating. Original installation is retained as a backup. Requires 7-Zip on PATH.'),
+          if (busy) const LinearProgressIndicator(),
+          if (message != null) SelectableText(message!),
+          Wrap(spacing: 12, children: [
+            FilledButton.tonal(onPressed: busy ? null : check, child: const Text('Check RPCS3 updates')),
+            if (release != null) FilledButton(onPressed: busy ? null : apply, child: const Text('Download & apply RPCS3')),
+          ]),
+        ]),
+      );
+}
+
 class _StatusCard extends StatelessWidget {
   const _StatusCard({required this.status, required this.rpcs3});
   final AsyncValue<Rpcs3Status> status;
@@ -525,6 +605,7 @@ class SettingsPage extends ConsumerWidget {
       children: [
         Text('Settings', style: Theme.of(context).textTheme.displaySmall),
         const SizedBox(height: 24),
+        const _Rpcs3UpdateCard(),
         ExpressiveCard(
           child: ListTile(
             leading: const Icon(Icons.palette_rounded),

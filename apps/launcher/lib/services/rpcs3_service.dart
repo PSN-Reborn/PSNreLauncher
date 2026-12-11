@@ -22,6 +22,16 @@ class Rpcs3Service {
   final Directory root;
   bool _busy = false;
 
+  Future<T> withExclusiveAccess<T>(Future<T> Function() action) async {
+    if (_busy) throw StateError('Close RPCS3 before updating.');
+    _busy = true;
+    try {
+      return await action();
+    } finally {
+      _busy = false;
+    }
+  }
+
   Directory get emulatorDirectory => Directory('${root.path}/rpcs3');
   Directory get dataDirectory =>
       Directory('${emulatorDirectory.path}/dev_hdd0');
