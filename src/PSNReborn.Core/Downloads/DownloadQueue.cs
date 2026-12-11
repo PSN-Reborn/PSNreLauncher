@@ -138,8 +138,13 @@ public sealed class DownloadQueue : IAsyncDisposable
             if (!task.CanRetry)
                 throw new InvalidOperationException("Only failed or cancelled HTTPS downloads can be retried.");
             EnsureDestinationAvailable(task.Destination);
-            tasks[id] = task with { State = DownloadState.Queued, Error = null, BytesPerSecond = 0,
-                TransferId = task.TransferId == Guid.Empty ? Guid.NewGuid() : task.TransferId };
+            tasks[id] = task with
+            {
+                State = DownloadState.Queued,
+                Error = null,
+                BytesPerSecond = 0,
+                TransferId = task.TransferId == Guid.Empty ? Guid.NewGuid() : task.TransferId
+            };
             worker ??= Task.Run(DrainAsync);
         }
         await PersistAsync();
