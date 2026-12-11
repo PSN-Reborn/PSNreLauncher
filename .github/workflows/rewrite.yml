@@ -51,6 +51,21 @@ jobs:
       - name: Publish C# launcher
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: dotnet publish src/PSNReborn.Desktop/PSNReborn.Desktop.csproj -c Release -r win-x64 --self-contained true -o $env:RUNNER_TEMP\launcher
+      - name: Include pinned library licenses
+        if: runner.os == 'Windows' && github.event_name != 'pull_request'
+        run: |
+          $licenses = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\launcher\licenses"
+          $notices = @(
+            @{ Name = 'Avalonia.txt'; Url = 'https://raw.githubusercontent.com/AvaloniaUI/Avalonia/12.2.1/licence.md'; Hash = '213814D306090074D234D760239FF0F67EB9B8D20EEFB4D5631BB39DBE0B769B' }
+            @{ Name = 'SharpCompress.txt'; Url = 'https://raw.githubusercontent.com/adamhathcock/sharpcompress/0.50.12/LICENSE.txt'; Hash = 'B7CA2B6174CEE11AFE41D78B48527E3D7659A4435C25019A4A5E072299A2F8ED' }
+          )
+          foreach ($notice in $notices) {
+            $path = Join-Path $licenses.FullName $notice.Name
+            Invoke-WebRequest -Uri $notice.Url -OutFile $path
+            if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $notice.Hash) {
+              throw "License SHA-256 mismatch: $($notice.Name)"
+            }
+          }
       - name: Download pinned official RPCS3
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: >-

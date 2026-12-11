@@ -29,8 +29,9 @@ Set-Content -Path (Join-Path $OutputDirectory 'rpcs3.json') -Value (@{ name = $a
 if ($LASTEXITCODE -ne 0) { throw 'RPCS3 archive extraction failed.' }
 if (!(Test-Path (Join-Path $OutputDirectory 'payload/rpcs3.exe'))) { throw 'RPCS3 payload executable missing.' }
 $license = Join-Path $OutputDirectory 'payload/LICENSE'
-if (!(Test-Path $license)) {
-  $licenseResponse = Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/RPCS3/rpcs3/33afa21ffc9df88724b54fe610661dff569353ef/LICENSE'
-  if ($licenseResponse.StatusCode -ne 200 -or [string]::IsNullOrWhiteSpace($licenseResponse.Content)) { throw 'RPCS3 license retrieval failed.' }
-  Set-Content -LiteralPath $license -Value $licenseResponse.Content -NoNewline
+if ($Tag -ceq 'build-33afa21ffc9df88724b54fe610661dff569353ef' -and !(Test-Path -LiteralPath $license)) {
+  Invoke-WebRequest -Uri "https://raw.githubusercontent.com/RPCS3/rpcs3/$($Tag.Substring(6))/LICENSE" -OutFile $license
+  if ((Get-FileHash -LiteralPath $license -Algorithm SHA256).Hash -ne '39DB8F9ACF036595A2566EA3FE560BC7BD65D8749F088E0F4A4EF2F8A6CB4B34') {
+    throw 'Pinned RPCS3 license SHA-256 mismatch.'
+  }
 }

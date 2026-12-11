@@ -107,7 +107,7 @@
             <TextBlock Text="Version 2.0.0 · C# · Avalonia · Material 3 Expressive" TextWrapping="Wrap" />
             <TextBlock Text="Windows distributions bundle official RPCS3. Firmware, games and game licenses are supplied separately. PSN Reborn does not contact Sony PSN." TextWrapping="Wrap" />
             <TextBlock Text="Third-party notices" Classes="section" />
-            <TextBlock Text="Avalonia UI and SharpCompress use MIT licenses. See bundled RPCS3 license and upstream project notices for RPCS3 and its dependencies." TextWrapping="Wrap" />
+            <TextBlock Text="Windows distributions include Avalonia and SharpCompress license texts in the licenses folder and the pinned RPCS3 license in rpcs3/LICENSE." TextWrapping="Wrap" />
             <Button Content="Open project page" Click="OpenProjectPage" HorizontalAlignment="Left" />
           </StackPanel></Border>
         </StackPanel>
