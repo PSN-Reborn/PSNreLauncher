@@ -22,7 +22,8 @@ final settingsProvider = Provider<SettingsService>((ref) {
 
 final rpcs3Provider = Provider<Rpcs3Service>((ref) => Rpcs3Service());
 final downloadQueueProvider = Provider<DownloadQueue>((ref) {
-  final queue = DownloadQueue(preferences: ref.read(settingsProvider).preferences);
+  final queue =
+      DownloadQueue(preferences: ref.read(settingsProvider).preferences);
   ref.onDispose(queue.dispose);
   return queue;
 });

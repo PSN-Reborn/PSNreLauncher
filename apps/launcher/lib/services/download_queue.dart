@@ -42,9 +42,11 @@ class DownloadQueue {
         );
         task.state = DownloadState.values.byName(data['state'] as String);
         task.error = data['error'] as String?;
-        if (task.state == DownloadState.queued || task.state == DownloadState.downloading) {
+        if (task.state == DownloadState.queued ||
+            task.state == DownloadState.downloading) {
           task.state = DownloadState.cancelled;
-          task.error = 'Interrupted by launcher shutdown. Retry to restart download.';
+          task.error =
+              'Interrupted by launcher shutdown. Retry to restart download.';
         }
         task._finished.complete();
         restored.add(task);
@@ -159,12 +161,14 @@ class DownloadQueue {
 
   void _publish({bool persist = true}) {
     if (persist && preferences != null && historyError == null) {
-      final snapshot = jsonEncode(_tasks.map((task) => {
-        'uri': task.uri.toString(),
-        'destination': task.destination.path,
-        'state': task.state.name,
-        'error': task.error?.toString(),
-      }).toList());
+      final snapshot = jsonEncode(_tasks
+          .map((task) => {
+                'uri': task.uri.toString(),
+                'destination': task.destination.path,
+                'state': task.state.name,
+                'error': task.error?.toString(),
+              })
+          .toList());
       _writes = _writes.then((_) async {
         try {
           if (!await preferences!.setString('download_history', snapshot)) {
