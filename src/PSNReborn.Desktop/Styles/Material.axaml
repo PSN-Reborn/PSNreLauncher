@@ -31,7 +31,6 @@
       <x:Double x:Key="TitleSize">36</x:Double>
       <x:Double x:Key="SectionSize">22</x:Double>
       <x:Double x:Key="TouchHeight">52</x:Double>
-      <x:Double x:Key="NavigationWidth">184</x:Double>
     </ResourceDictionary>
   </Styles.Resources>
   <Style Selector="Window">
@@ -57,7 +56,8 @@
     <Setter Property="Template">
       <ControlTemplate>
         <ContentPresenter Name="PART_ContentPresenter" Background="{TemplateBinding Background}"
-                          CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}"
+                           CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}"
+                           BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                           Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                           HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
       </ControlTemplate>
@@ -68,6 +68,7 @@
   <Style Selector="Button:focus-visible"><Setter Property="BorderBrush" Value="{DynamicResource OnPrimary}" /><Setter Property="BorderThickness" Value="2" /></Style>
   <Style Selector="Button:disabled"><Setter Property="Opacity" Value="0.38" /></Style>
   <Style Selector="Button.tonal"><Setter Property="Background" Value="{DynamicResource PrimaryContainer}" /><Setter Property="Foreground" Value="{DynamicResource OnPrimaryContainer}" /></Style>
+  <Style Selector="Button.tonal:focus-visible"><Setter Property="BorderBrush" Value="{DynamicResource OnPrimaryContainer}" /></Style>
   <Style Selector="TextBox"><Setter Property="CornerRadius" Value="{StaticResource InputShape}" /><Setter Property="MinHeight" Value="{StaticResource TouchHeight}" /></Style>
   <Style Selector="ProgressBar"><Setter Property="MinHeight" Value="8" /></Style>
 </Styles>
