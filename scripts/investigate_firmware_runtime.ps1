@@ -74,16 +74,28 @@ function Run-Scenario([string]$Name, [string]$Directory) {
   } | Export-Csv "$scenario/loaded-modules.csv" -NoTypeInformation
   $process.Refresh()
   "ExitCode: $($process.ExitCode)" | Set-Content "$scenario/result.txt"
-  Get-FileHash $exe -Algorithm SHA256 | Format-List | Add-Content "$scenario/result.txt"
+  Get-FileHash $exe -Algorithm SHA256 | Format-List | Out-String | Add-Content "$scenario/result.txt"
   foreach ($file in @('dev_flash/vsh/etc/version.txt', 'dev_flash/sys/external/liblv2.sprx')) {
     $path = Join-Path $Directory $file
-    if (Test-Path $path) { Get-FileHash $path -Algorithm SHA256 | Format-List | Add-Content "$scenario/result.txt" }
+    if (Test-Path $path) { Get-FileHash $path -Algorithm SHA256 | Format-List | Out-String | Add-Content "$scenario/result.txt" }
+  }
+  if (Test-Path "$Directory/log/RPCS3.log") { Copy-Item "$Directory/log/RPCS3.log" "$scenario/RPCS3-install.log" }
+  foreach ($file in @('dev_flash/vsh/etc/version.txt', 'config/vfs.yml', 'vfs.yml', 'qt.conf', 'portable.txt')) {
+    $path = Join-Path $Directory $file
+    if (Test-Path -LiteralPath $path) {
+      "File: $file" | Add-Content "$scenario/configuration.txt"
+      Get-Content -LiteralPath $path | Add-Content "$scenario/configuration.txt"
+    } else { "Absent: $file" | Add-Content "$scenario/configuration.txt" }
   }
   $restart = Start-Process $exe -ArgumentList '--headless', '--no-gui' -WorkingDirectory $Directory -PassThru
-  if (!$restart.WaitForExit(15000)) { $restart.Kill($true); $restart.WaitForExit() }
+  if (!$restart.WaitForExit(15000)) {
+    'Restart still running at observation boundary; stopped by harness. Not a successful exit.' | Add-Content "$scenario/result.txt"
+    $restart.Kill($true)
+    $restart.WaitForExit()
+  }
+  $restart.Refresh()
   "Fresh restart exit code: $($restart.ExitCode)" | Add-Content "$scenario/result.txt"
   if (Test-Path "$Directory/log/RPCS3.log") { Copy-Item "$Directory/log/RPCS3.log" "$scenario/RPCS3-after-restart.log" }
-  if (Test-Path "$Directory/log/RPCS3.log") { Copy-Item "$Directory/log/RPCS3.log" "$scenario/RPCS3.log" }
   $scenario
 }
 
