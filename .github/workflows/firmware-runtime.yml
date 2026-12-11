@@ -46,7 +46,8 @@ jobs:
           if (!$loader) {
             throw 'Vulkan runtime x64 loader not found.'
           }
-          Copy-Item $loader.FullName "$env:RUNNER_TEMP/rpcs3-runtime/payload/vulkan-1.dll"
+          # Keep loader in Windows System32. RPCS3 rejects a copied loader beside
+          # rpcs3.exe as an incorrectly installed module.
       - name: Download and install official firmware
         run: ./scripts/verify_firmware_runtime.ps1 -EmulatorDirectory "$env:RUNNER_TEMP/rpcs3-runtime/payload" -KeepPupForServiceTest
       - name: Prepare Flutter cache tooling
