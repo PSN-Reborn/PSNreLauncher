@@ -36,6 +36,7 @@ try {
     catch { $failed = $true }
   } finally { $lock.Dispose() }
   if (!$failed) { throw 'Locked installation was unexpectedly replaced.' }
+  if (!(Test-Path -LiteralPath "$install/distribution-files.json")) { throw 'Locked update lost ownership manifest.' }
   if ((Get-Content "$install/rpcs3.exe") -ne $before -or
       (Get-Content "$install/dev_hdd0/home/00000001/exdata/license.rap") -ne 'user license') {
     throw 'Failed update damaged original installation.'
@@ -46,10 +47,11 @@ try {
   foreach ($file in Get-ChildItem -LiteralPath $install -File -Recurse -Force) {
     $originalHashes[$file.FullName.Substring($install.Length + 1)] = (Get-FileHash -LiteralPath $file.FullName).Hash
   }
-  function Move-Item {
-    param([string]$LiteralPath, [string]$Destination)
-    Microsoft.PowerShell.Management\Move-Item -LiteralPath $LiteralPath -Destination $Destination
+  function Rename-Item {
+    param([string]$LiteralPath, [string]$NewName)
+    Microsoft.PowerShell.Management\Rename-Item -LiteralPath $LiteralPath -NewName $NewName
     if ((Split-Path -Leaf $LiteralPath) -like '.rpcs3-stage-*') {
+      $Destination = Join-Path (Split-Path -Parent $LiteralPath) $NewName
       Set-Content -LiteralPath (Join-Path $Destination 'rpcs3.exe') -Value 'corrupted after swap'
     }
   }
@@ -60,7 +62,7 @@ try {
       if ($_.Exception.Message -notlike 'RPCS3 post-swap integrity check failed:*') { throw }
       $rolledBack = $true
     }
-  } finally { Remove-Item Function:\Move-Item }
+  } finally { Remove-Item Function:\Rename-Item }
   if (!$rolledBack) { throw 'Post-swap corruption was not rejected.' }
   $restored = @(Get-ChildItem -LiteralPath $install -File -Recurse -Force)
   if ($restored.Count -ne $originalHashes.Count) { throw 'Rollback changed file count.' }

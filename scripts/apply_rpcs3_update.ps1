@@ -96,9 +96,9 @@ try {
   foreach ($file in Get-ChildItem -LiteralPath $stage -Recurse -File -Force) {
     $stagedHashes[$file.FullName.Substring($stage.Length + 1)] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
   }
-  Move-Item -LiteralPath $root -Destination $backup
+  Rename-Item -LiteralPath $root -NewName (Split-Path -Leaf $backup)
   $oldMoved = $true
-  Move-Item -LiteralPath $stage -Destination $root
+  Rename-Item -LiteralPath $stage -NewName (Split-Path -Leaf $root)
   $swapped = $true
   if (!(Test-Path -LiteralPath (Join-Path $root 'rpcs3.exe'))) { throw 'RPCS3 update validation failed.' }
   foreach ($relative in $stagedHashes.Keys) {
@@ -114,7 +114,7 @@ try {
   'RPCS3 update applied; user data preserved.'
 } catch {
   if ($swapped) { Remove-Tree $root }
-  if ($oldMoved -and (Test-Path -LiteralPath $backup)) { Move-Item -LiteralPath $backup -Destination $root }
+  if ($oldMoved -and (Test-Path -LiteralPath $backup)) { Rename-Item -LiteralPath $backup -NewName (Split-Path -Leaf $root) }
   throw
 } finally {
   Remove-Tree $stage
