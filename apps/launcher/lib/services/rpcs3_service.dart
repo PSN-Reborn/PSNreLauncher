@@ -60,15 +60,16 @@ class Rpcs3Service {
     );
   }
 
-  Future<void> launch() async {
+  Future<void> launch({Directory? game}) async {
     if (_busy) throw StateError('RPCS3 is already starting or running.');
     final exe = executable;
     if (exe == null) throw StateError('Bundled RPCS3 executable not found.');
+    final arguments = game == null ? <String>[] : await gameArguments(game);
     _busy = true;
     try {
       final process = await Process.start(
         exe.path,
-        const [],
+        arguments,
         workingDirectory: exe.parent.path,
       );
       await Future.wait<void>([
@@ -80,6 +81,14 @@ class Rpcs3Service {
     } finally {
       _busy = false;
     }
+  }
+
+  static Future<List<String>> gameArguments(Directory game) async {
+    final boot = File('${game.absolute.path}/USRDIR/EBOOT.BIN');
+    if (!await boot.exists()) {
+      throw FileSystemException('Game executable not found', boot.path);
+    }
+    return [boot.path];
   }
 
   Future<void> installFirmware(File pup) async {

@@ -183,10 +183,40 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   final roots = <Directory>[];
   List<GameEntry> games = [];
   bool scanning = false;
+  bool playing = false;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    roots.addAll(ref.read(settingsProvider).gameDirectories.map(Directory.new));
+    refresh();
+  }
+
+  Future<void> play(GameEntry game) async {
+    setState(() { playing = true; error = null; });
+    try {
+      await ref.read(rpcs3Provider).launch(game: game.path);
+    } catch (failure) {
+      if (mounted) setState(() => error = '$failure');
+    } finally {
+      if (mounted) setState(() => playing = false);
+    }
+  }
 
   Future<void> addDirectory() async {
     final path = await FilePicker.platform.getDirectoryPath();
-    if (path == null) return;
+    if (path == null || !mounted) return;
+    if (roots.any((root) => root.path == path)) return;
+    try {
+      await ref.read(settingsProvider).setGameDirectories([
+        ...roots.map((root) => root.path), path,
+      ]);
+    } catch (failure) {
+      if (mounted) setState(() => error = '$failure');
+      return;
+    }
+    if (!mounted) return;
     roots.add(Directory(path));
     await refresh();
   }
@@ -196,6 +226,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     try {
       final result = await GameLibraryService().scan(roots);
       if (mounted) setState(() => games = result);
+    } catch (failure) {
+      if (mounted) setState(() => error = '$failure');
     } finally {
       if (mounted) setState(() => scanning = false);
     }
@@ -220,6 +252,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         ]),
         const SizedBox(height: 24),
         if (scanning) const LinearProgressIndicator(),
+        if (error != null) SelectableText(error!),
         Expanded(
           child: games.isEmpty
               ? const Center(
@@ -232,6 +265,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                         child: ListTile(
                             leading: const Icon(Icons.sports_esports_rounded),
                             title: Text(game.title),
+                            trailing: FilledButton(
+                              onPressed: playing ? null : () => play(game),
+                              child: const Text('Play'),
+                            ),
                             subtitle:
                                 Text('${game.titleId}\n${game.path.path}'),
                             isThreeLine: true));
