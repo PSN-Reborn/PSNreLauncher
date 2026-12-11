@@ -184,6 +184,9 @@ jobs:
         with:
           ref: f9d8d53233edab07b6d5c19a3d04c316a65550d5
           path: flutter-reference
+      - name: Install Flutter archive dependency
+        shell: powershell
+        run: choco install unzip -y --no-progress
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.5'
