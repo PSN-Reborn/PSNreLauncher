@@ -16,6 +16,9 @@ foreach ($line in Get-Content $sums) {
   $verified[$name] = $actual
 }
 if (!$verified.ContainsKey('PSN-Reborn-Windows-x64.zip')) { throw 'Portable ZIP checksum missing.' }
+if (Test-Path (Join-Path $PackageDirectory 'PSN-Reborn-Setup-x64.exe') -and !$verified.ContainsKey('PSN-Reborn-Setup-x64.exe')) {
+  throw 'Setup.exe exists but checksum is missing.'
+}
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip))
 try {
