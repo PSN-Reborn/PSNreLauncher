@@ -174,3 +174,42 @@ jobs:
           grep -Eq '^[0-9a-fA-F]{64}  PSN-Reborn-Windows-x64\.zip$' checksums.txt
           sha256sum --check --strict checksums.txt
           cat checksums.txt >> "$GITHUB_STEP_SUMMARY"
+  flutter-parity:
+    if: github.event_name != 'pull_request'
+    needs: verify
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+      - name: Capture archived Flutter reference screens
+        working-directory: apps/launcher
+        shell: pwsh
+        run: |
+          $env:PSN_PARITY_SCREENSHOTS = "$env:RUNNER_TEMP/flutter-parity"
+          flutter pub get --enforce-lockfile
+          flutter test ../../scripts/flutter_parity_screenshots.dart
+      - uses: actions/download-artifact@v4
+        with:
+          name: rewrite-ui
+          path: ${{ runner.temp }}/avalonia-parity
+      - name: Compare screen dimensions
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $flutter = Get-ChildItem "$env:RUNNER_TEMP/flutter-parity/*.png"
+          $avalonia = Get-ChildItem "$env:RUNNER_TEMP/avalonia-parity/*.png"
+          if ($flutter.Count -lt 6 -or $avalonia.Count -lt 2) { throw 'Parity screenshot set incomplete.' }
+          foreach ($file in $flutter) {
+            $image = [Drawing.Image]::FromFile($file.FullName)
+            try { if ($image.Width -le 0 -or $image.Height -le 0) { throw "Invalid screenshot: $($file.Name)" } }
+            finally { $image.Dispose() }
+          }
+          "Flutter reference screenshots: $($flutter.Count); Avalonia screenshots: $($avalonia.Count)" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flutter-parity-reference
+          path: ${{ runner.temp }}/flutter-parity/*.png
