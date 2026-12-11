@@ -9,6 +9,33 @@ namespace PSNReborn.Core.Tests;
 public sealed class Rpcs3ReleaseInstallerTests
 {
     [Fact]
+    public async Task DiscoversOfficialDifferentRpcs3ReleaseAsset()
+    {
+        if (Environment.GetEnvironmentVariable("PSN_VERIFY_LIVE_RELEASES") is null)
+            return;
+
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+        var catalog = new ReleaseCatalog(http);
+        const string previousTag = "build-ffeb16fe1ec7a6a62ac317270dab20197b060ef9";
+        var asset = await catalog.CheckRpcs3Async(previousTag);
+        Assert.NotNull(asset);
+        Assert.NotEqual(previousTag, asset.Tag);
+        Assert.Matches("^[0-9A-Fa-f]{64}$", asset.Sha256);
+
+        var destination = Path.Combine(Path.GetTempPath(), "PSN RPCS3 live " + Guid.NewGuid().ToString("N") + Path.GetExtension(asset.Name));
+        try
+        {
+            var result = await GitHubAssetDownload.DownloadAsync(http, asset, destination);
+            Assert.Equal(asset.Sha256.ToUpperInvariant(), result.Sha256);
+            Assert.True(new FileInfo(destination).Length > 0);
+        }
+        finally
+        {
+            File.Delete(destination);
+        }
+    }
+
+    [Fact]
     public async Task AppliesPinnedOfficialArchive()
     {
         var archiveRoot = Environment.GetEnvironmentVariable("PSN_RPC3_ARCHIVE_ROOT");
