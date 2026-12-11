@@ -41,7 +41,8 @@ try {
     $agreement.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
     Invoke-Control (Find-Rpcs3Control $welcome 'Continue' $type::Button)
 
-    $fileMenu = Find-Rpcs3Control $desktop 'File' $type::MenuItem
+    Invoke-Control (Find-Rpcs3Control $desktop 'Continue' $type::Button)
+    $fileMenu = Find-Rpcs3Control $desktop 'File' $type::MenuItem 60
     $pattern = $null
     if ($fileMenu.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) {
         $pattern.Expand()
