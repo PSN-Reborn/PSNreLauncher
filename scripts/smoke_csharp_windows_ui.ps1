@@ -1,7 +1,7 @@
 param([Parameter(Mandatory = $true)][string]$PackageDirectory)
 $ErrorActionPreference = 'Stop'
 
-function Test-Window([string]$Executable, [string]$Title) {
+function Test-Window([string]$Executable, [string]$Title, [scriptblock]$Exercise) {
     $process = Start-Process -FilePath $Executable -WorkingDirectory (Split-Path -Parent $Executable) -PassThru
     try {
         if (!$process.WaitForInputIdle(30000)) { throw "$Title did not initialize its UI." }
@@ -15,6 +15,7 @@ function Test-Window([string]$Executable, [string]$Title) {
         if ($process.MainWindowHandle -eq [IntPtr]::Zero -or $process.MainWindowTitle -ne $Title) {
             throw "Expected window '$Title'; saw '$($process.MainWindowTitle)'."
         }
+        if ($Exercise) { & $Exercise $process.MainWindowHandle }
         if (!$process.CloseMainWindow() -or !$process.WaitForExit(15000)) { throw "$Title did not close normally." }
         if ($process.ExitCode -ne 0) { throw "$Title exited with code $($process.ExitCode)." }
         Write-Output "Opened '$Title' from packaged executable and closed it with exit code 0."
@@ -23,12 +24,74 @@ function Test-Window([string]$Executable, [string]$Title) {
     }
 }
 
+function Find-Control($window, $type, [string]$name) {
+    $conditions = [Windows.Automation.Condition[]]@(
+        [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, $type),
+        [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $name)
+    )
+    $condition = [Windows.Automation.AndCondition]::new($conditions)
+    $deadline = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $controls = $window.FindAll([Windows.Automation.TreeScope]::Descendants, $condition)
+        foreach ($control in $controls) {
+            if (!$control.Current.IsOffscreen) { return $control }
+        }
+        Start-Sleep -Milliseconds 200
+    } while ($deadline.Elapsed.TotalSeconds -lt 10)
+    throw "Visible control not found: $name"
+}
+
+function Invoke-LauncherButton($window, [string]$name) {
+    $button = Find-Control $window ([Windows.Automation.ControlType]::Button) $name
+    $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+
+function Save-LauncherScreenshot($window, [string]$path) {
+    $bounds = $window.Current.BoundingRectangle
+    $bitmap = [Drawing.Bitmap]::new([int]$bounds.Width, [int]$bounds.Height)
+    try {
+        $graphics = [Drawing.Graphics]::FromImage($bitmap)
+        try { $graphics.CopyFromScreen([int]$bounds.X, [int]$bounds.Y, 0, 0, $bitmap.Size) }
+        finally { $graphics.Dispose() }
+        $bitmap.Save($path, [Drawing.Imaging.ImageFormat]::Png)
+    } finally { $bitmap.Dispose() }
+}
+
 $root = (Resolve-Path -LiteralPath $PackageDirectory).Path
 $extract = Join-Path $env:RUNNER_TEMP ('PSN UI ' + [char]0x6D4B + [char]0x8BD5 + ' ' + [guid]::NewGuid().ToString('N'))
 Expand-Archive -LiteralPath (Join-Path $root 'PSN-Reborn-Windows-x64.zip') -DestinationPath $extract
 $rpcs3 = $null
 try {
-    Test-Window (Join-Path $extract 'PSN-Reborn/PSNReborn.Desktop.exe') 'PSN Reborn'
+    Test-Window (Join-Path $extract 'PSN-Reborn/PSNReborn.Desktop.exe') 'PSN Reborn' {
+        param($handle)
+        Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
+        Add-Type -Namespace PsnSmoke -Name WindowPlacement -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+public static extern bool MoveWindow(System.IntPtr window, int x, int y, int width, int height, bool repaint);
+'@
+        $window = [Windows.Automation.AutomationElement]::FromHandle($handle)
+        $button = [Windows.Automation.ControlType]::Button
+        $screens = New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/rewrite-ui"
+        Invoke-LauncherButton $window 'Setup'
+        $null = Find-Control $window $button 'Finish setup'
+        Invoke-LauncherButton $window 'Set up later'
+        $null = Find-Control $window $button 'Browse games'
+        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-home.png')
+        Invoke-LauncherButton $window 'Games'
+        $null = Find-Control $window $button 'Import PKG / ISO / RAP'
+        Invoke-LauncherButton $window 'Firmware'
+        $null = Find-Control $window $button 'Download from Sony'
+        Invoke-LauncherButton $window 'Downloads'
+        $null = Find-Control $window $button 'Choose destination and download'
+        Invoke-LauncherButton $window 'About'
+        $null = Find-Control $window $button 'Open project page'
+        if (![PsnSmoke.WindowPlacement]::MoveWindow($handle, 0, 0, 700, 550, $true)) {
+            throw 'Could not resize launcher for compact navigation.'
+        }
+        Invoke-LauncherButton $window 'Home'
+        $null = Find-Control $window $button 'Browse games'
+        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-home-compact.png')
+    }
     Test-Window (Join-Path $root 'PSN-Reborn-Setup-x64.exe') 'Install PSN Reborn'
 
     $emulator = Join-Path $extract 'PSN-Reborn/rpcs3'

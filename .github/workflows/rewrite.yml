@@ -116,7 +116,14 @@ jobs:
           }
       - name: Open packaged launcher and setup windows
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
+        shell: powershell
         run: ./scripts/smoke_csharp_windows_ui.ps1 -PackageDirectory dist
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'Windows' && github.event_name != 'pull_request'
+        with:
+          name: rewrite-ui
+          path: ${{ runner.temp }}/rewrite-ui/*.png
+          if-no-files-found: warn
       - name: Verify portable ZIP and Setup.exe
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: ./scripts/verify_csharp_package.ps1 -PackageDirectory dist -RequireSetup
