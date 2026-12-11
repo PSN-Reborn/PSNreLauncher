@@ -39,7 +39,10 @@ public sealed class IsoImportService
             var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
             var powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
             var info = new ProcessStartInfo(powershell) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
-            info.ArgumentList.AddRange(["-NoProfile", "-NonInteractive", "-EncodedCommand", encoded]);
+            info.ArgumentList.Add("-NoProfile");
+            info.ArgumentList.Add("-NonInteractive");
+            info.ArgumentList.Add("-EncodedCommand");
+            info.ArgumentList.Add(encoded);
             info.Environment["PSN_ISO"] = source;
             info.Environment["PSN_STAGE"] = stage;
             using var process = Process.Start(info) ?? throw new IOException("Could not start PowerShell ISO importer.");
