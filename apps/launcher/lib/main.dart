@@ -358,13 +358,15 @@ class _Rpcs3UpdateCardState extends ConsumerState<_Rpcs3UpdateCard> {
       if (task.state != DownloadState.completed) {
         throw StateError('Download ${task.state.name}: ${task.error}');
       }
-      if (mounted) setState(() => message = 'Applying RPCS3 update. Keep launcher open.');
-      final output = await emulator.withExclusiveAccess(() => Rpcs3UpdateService.apply(
-            archive: archive,
-            emulator: emulator.emulatorDirectory,
-            digest: info.digest,
-            version: info.version,
-          ));
+      if (mounted)
+        setState(() => message = 'Applying RPCS3 update. Keep launcher open.');
+      final output =
+          await emulator.withExclusiveAccess(() => Rpcs3UpdateService.apply(
+                archive: archive,
+                emulator: emulator.emulatorDirectory,
+                digest: info.digest,
+                version: info.version,
+              ));
       ref.invalidate(statusProvider);
       if (mounted)
         setState(() {

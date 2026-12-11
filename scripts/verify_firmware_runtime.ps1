@@ -41,13 +41,9 @@ try {
         (Get-Item $module).Length -eq 0 -or (Get-Content $version -Raw) -notmatch 'release:\d{2}\.\d{4}:') {
         throw "Installed firmware verification failed. RPCS3 exit code: $($process.ExitCode)."
     }
-    if ($process.ExitCode -ne 0 -and $process.ExitCode -ne -1073740791 -and $process.ExitCode -ne 3221226505) {
+    if ($process.ExitCode -ne 0) {
         Copy-Item $version "$diagnostics/installed-version.txt"
         throw "RPCS3 exited with code $($process.ExitCode) after firmware file validation."
-    }
-    if ($process.ExitCode -ne 0) {
-        "RPCS3 reported known teardown code $($process.ExitCode) after verified firmware extraction." |
-            Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
     }
     Copy-Item $version "$diagnostics/installed-version.txt"
     'Official Sony PUP installed and RPCS3 firmware files verified.' | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append

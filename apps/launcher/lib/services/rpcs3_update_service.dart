@@ -54,11 +54,13 @@ class Rpcs3UpdateService {
         throw StateError('RPCS3 update failed: ${result.stderr}');
       }
       final metadata = File('${emulator.parent.path}/rpcs3.json');
-      await metadata.writeAsString(jsonEncode({
-        'tag': version,
-        'sha256': digest,
-        'name': archive.uri.pathSegments.last,
-      }), flush: true);
+      await metadata.writeAsString(
+          jsonEncode({
+            'tag': version,
+            'sha256': digest,
+            'name': archive.uri.pathSegments.last,
+          }),
+          flush: true);
       return result.stdout.toString();
     } finally {
       await temp.delete(recursive: true);
