@@ -142,7 +142,7 @@ class _ShellState extends ConsumerState<Shell> {
                   icon: Icon(Icons.settings_rounded), label: Text('Settings')),
             ],
           ),
-          Expanded(child: pages[selectedIndex]),
+          Expanded(child: IndexedStack(index: selectedIndex, children: pages)),
         ],
       ),
     );
