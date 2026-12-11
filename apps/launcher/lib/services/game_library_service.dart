@@ -15,7 +15,8 @@ class GameLibraryService {
     final games = <String, GameEntry>{};
     for (final root in roots) {
       if (!await root.exists()) continue;
-      await for (final entity in root.list(recursive: true, followLinks: false)) {
+      await for (final entity
+          in root.list(recursive: true, followLinks: false)) {
         if (entity is! File ||
             entity.uri.pathSegments.last.toUpperCase() != 'PARAM.SFO') {
           continue;

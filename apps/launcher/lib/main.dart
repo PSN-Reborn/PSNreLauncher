@@ -194,19 +194,32 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         Row(children: [
           Text('Library', style: Theme.of(context).textTheme.displaySmall),
           const Spacer(),
-          IconButton(onPressed: scanning ? null : refresh, icon: const Icon(Icons.refresh_rounded), tooltip: 'Refresh'),
-          FilledButton.icon(onPressed: scanning ? null : addDirectory, icon: const Icon(Icons.folder_open_rounded), label: const Text('Add directory')),
+          IconButton(
+              onPressed: scanning ? null : refresh,
+              icon: const Icon(Icons.refresh_rounded),
+              tooltip: 'Refresh'),
+          FilledButton.icon(
+              onPressed: scanning ? null : addDirectory,
+              icon: const Icon(Icons.folder_open_rounded),
+              label: const Text('Add directory')),
         ]),
         const SizedBox(height: 24),
         if (scanning) const LinearProgressIndicator(),
         Expanded(
           child: games.isEmpty
-              ? const Center(child: Text('No games found. Add an RPCS3 game directory.'))
+              ? const Center(
+                  child: Text('No games found. Add an RPCS3 game directory.'))
               : ListView.builder(
                   itemCount: games.length,
                   itemBuilder: (context, index) {
                     final game = games[index];
-                    return ExpressiveCard(child: ListTile(leading: const Icon(Icons.sports_esports_rounded), title: Text(game.title), subtitle: Text('${game.titleId}\n${game.path.path}'), isThreeLine: true));
+                    return ExpressiveCard(
+                        child: ListTile(
+                            leading: const Icon(Icons.sports_esports_rounded),
+                            title: Text(game.title),
+                            subtitle:
+                                Text('${game.titleId}\n${game.path.path}'),
+                            isThreeLine: true));
                   },
                 ),
         ),
