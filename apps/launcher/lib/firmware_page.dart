@@ -135,7 +135,8 @@ class _FirmwarePageState extends State<FirmwarePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('Automatic installation'),
-                const Text('Download from Sony over HTTPS, then install with RPCS3.'),
+                const Text(
+                    'Download from Sony over HTTPS, then install with RPCS3.'),
                 FilledButton(
                   onPressed: busy ? null : automatic,
                   child: const Text('Download & Install Automatically'),
@@ -156,7 +157,8 @@ class _FirmwarePageState extends State<FirmwarePage> {
                   onPressed: busy || selected == null
                       ? null
                       : () => run(() async {
-                            if (await confirmInstall()) await install(selected!);
+                            if (await confirmInstall())
+                              await install(selected!);
                           }),
                   child: const Text('Install Selected Firmware'),
                 ),

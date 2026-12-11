@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 
 class DownloadProgress {
-  DownloadProgress({
+  const DownloadProgress({
     required this.received,
     required this.total,
     required this.speed,
@@ -57,7 +57,12 @@ class DownloadService {
         ));
       },
     );
-    cancelToken?.throwIfCancellationRequested();
+    if (cancelToken?.isCancelled ?? false) {
+      throw DioException(
+        requestOptions: RequestOptions(path: uri.toString()),
+        type: DioExceptionType.cancel,
+      );
+    }
     if (totalBytes >= 0 && lastReceived != totalBytes) {
       throw const FormatException('Incomplete download');
     }

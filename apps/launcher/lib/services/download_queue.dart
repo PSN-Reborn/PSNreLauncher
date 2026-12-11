@@ -8,7 +8,8 @@ import 'download_service.dart';
 enum DownloadState { queued, downloading, completed, cancelled, failed }
 
 class DownloadTask {
-  DownloadTask({required this.id, required this.uri, required this.destination});
+  DownloadTask(
+      {required this.id, required this.uri, required this.destination});
 
   final int id;
   final Uri uri;
@@ -90,7 +91,8 @@ class DownloadQueue {
   Future<void> _drain() async {
     try {
       while (!_disposed) {
-        final pending = _tasks.where((task) => task.state == DownloadState.queued);
+        final pending =
+            _tasks.where((task) => task.state == DownloadState.queued);
         if (pending.isEmpty) break;
         final task = pending.first;
         task.state = DownloadState.downloading;

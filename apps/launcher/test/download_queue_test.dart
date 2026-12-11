@@ -62,12 +62,14 @@ void main() {
     expect(active.state, DownloadState.completed);
   });
 
-  test('failed transfer preserves failure state until explicit retry', () async {
+  test('failed transfer preserves failure state until explicit retry',
+      () async {
     final service = ControlledDownload();
     final queue = DownloadQueue(service: service);
     addTearDown(queue.dispose);
     final task = queue.enqueue(uri, File('failed'));
-    service.started.single.completeError(const FileSystemException('Disk full'));
+    service.started.single
+        .completeError(const FileSystemException('Disk full'));
     await task.finished;
     expect(task.state, DownloadState.failed);
     expect(task.error, isA<FileSystemException>());

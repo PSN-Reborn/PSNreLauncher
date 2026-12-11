@@ -12,7 +12,8 @@ class FirmwareSource {
     final response = await client.get<String>(
       supportPage.toString(),
       cancelToken: cancelToken,
-      options: Options(responseType: ResponseType.plain, followRedirects: false),
+      options:
+          Options(responseType: ResponseType.plain, followRedirects: false),
     );
     return parseDownloadLink(response.data ?? '');
   }
