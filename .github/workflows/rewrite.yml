@@ -60,6 +60,12 @@ jobs:
       - name: Build portable ZIP
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: ./scripts/package_windows.ps1 -LauncherBuild $env:RUNNER_TEMP\launcher -Rpcs3Payload $env:RUNNER_TEMP\rpcs3\payload -OutputDirectory dist
+      - name: Exercise C# update with pinned official RPCS3 archive
+        if: runner.os == 'Windows' && github.event_name != 'pull_request'
+        run: |
+          $env:PSN_RPC3_ARCHIVE_ROOT = "$env:RUNNER_TEMP\rpcs3"
+          $env:PSN_RPC3_UPDATE_BASELINE = (Resolve-Path dist\PSN-Reborn\rpcs3).Path
+          dotnet test tests/PSNReborn.Core.Tests/PSNReborn.Core.Tests.csproj --no-build --configuration Release --filter FullyQualifiedName~AppliesPinnedOfficialArchive
       - name: Verify C# portable ZIP
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: ./scripts/verify_csharp_package.ps1 -PackageDirectory dist
