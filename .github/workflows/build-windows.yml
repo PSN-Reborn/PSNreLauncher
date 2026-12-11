@@ -65,6 +65,12 @@ jobs:
       - name: Verify package
         if: github.event_name != 'pull_request'
         run: powershell -File scripts/verify_package.ps1 -PackageDirectory dist
+      - name: Build self-contained Setup.exe
+        if: github.event_name != 'pull_request'
+        run: ./scripts/build_installer.ps1
+      - name: Smoke test installation and uninstallation
+        if: github.event_name != 'pull_request'
+        run: ./scripts/smoke_installer.ps1
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
