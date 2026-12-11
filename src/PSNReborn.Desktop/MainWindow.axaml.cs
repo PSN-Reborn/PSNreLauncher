@@ -43,7 +43,11 @@ public sealed partial class MainWindow : Window
 
     private async void Initialize(object? sender, EventArgs args) => await ExecuteAsync(async () =>
     {
+        var settingsPath = Path.Combine(supportDirectory, "settings.json");
+        await LegacySettingsImporter.TryImportAsync(settingsPath);
         await model.InitializeAsync();
+        if (!model.SetupComplete)
+            model.Navigate("Setup");
         ApplyTheme();
         await model.RefreshAsync();
     });
@@ -52,6 +56,7 @@ public sealed partial class MainWindow : Window
     private void ShowGames(object? sender, RoutedEventArgs args) => model.Navigate("Games");
     private void ShowSettings(object? sender, RoutedEventArgs args) => model.Navigate("Settings");
     private void ShowFirmware(object? sender, RoutedEventArgs args) => model.Navigate("Firmware");
+    private void ShowSetup(object? sender, RoutedEventArgs args) => model.Navigate("Setup");
     private async void RefreshLibrary(object? sender, RoutedEventArgs args) => await ExecuteAsync(model.RefreshAsync);
 
     private async void AddFolder(object? sender, RoutedEventArgs args) => await ExecuteAsync(async () =>
@@ -61,6 +66,12 @@ public sealed partial class MainWindow : Window
             return;
         var path = folders[0].TryGetLocalPath() ?? throw new IOException("Choose a local game folder.");
         await model.AddFolderAsync(path);
+    });
+
+    private async void CompleteSetup(object? sender, RoutedEventArgs args) => await ExecuteAsync(async () =>
+    {
+        await model.CompleteSetupAsync();
+        model.Navigate("Home");
     });
 
     private async void OpenRpcs3(object? sender, RoutedEventArgs args) => await ExecuteAsync(async () =>

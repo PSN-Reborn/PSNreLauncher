@@ -8,6 +8,7 @@
       <Button Classes="tonal" Content="Home" Click="ShowHome" />
       <Button Classes="tonal" Content="Games" Click="ShowGames" />
       <Button Classes="tonal" Content="Firmware" Click="ShowFirmware" />
+      <Button Classes="tonal" Content="Setup" Click="ShowSetup" />
       <Button Classes="tonal" Content="Settings" Click="ShowSettings" />
     </StackPanel>
     <ScrollViewer Grid.Column="1">
@@ -54,6 +55,16 @@
               <Button Content="Check files" Classes="tonal" Click="CheckFirmware" IsVisible="{Binding IsWindowsBundle}" />
             </WrapPanel>
             <ProgressBar x:Name="FirmwareProgress" IsVisible="False" Minimum="0" Maximum="100" />
+          </StackPanel></Border>
+        </StackPanel>
+        <StackPanel IsVisible="{Binding IsSetup}" Spacing="24">
+          <Border Classes="card"><StackPanel Spacing="16">
+            <TextBlock Text="Welcome to PSN Reborn" Classes="section" />
+            <TextBlock Text="Choose game folder now, or continue and configure it later in Games." TextWrapping="Wrap" />
+            <WrapPanel>
+              <Button Content="Choose game folder" Click="AddFolder" IsEnabled="{Binding CanScan}" Margin="0,0,12,12" />
+              <Button Content="Continue" Classes="tonal" Click="CompleteSetup" Margin="0,0,12,12" />
+            </WrapPanel>
           </StackPanel></Border>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsSettings}" Spacing="24">

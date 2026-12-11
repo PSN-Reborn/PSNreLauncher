@@ -29,6 +29,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public bool IsGames => page == "Games";
     public bool IsSettings => page == "Settings";
     public bool IsFirmware => page == "Firmware";
+    public bool IsSetup => page == "Setup";
+    public bool SetupComplete => settings.SetupComplete;
     public bool IsWindowsBundle => OperatingSystem.IsWindows();
     public bool CanScan => settingsLoaded && !scanning;
     public string ThemeMode => settings.ThemeMode;
@@ -61,6 +63,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Changed(nameof(IsGames));
         Changed(nameof(IsSettings));
         Changed(nameof(IsFirmware));
+        Changed(nameof(IsSetup));
     }
 
     public void Report(string text)
@@ -90,6 +93,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
         await RefreshAsync();
     }
 
+    public async Task CompleteSetupAsync()
+    {
+        await SaveSettingsAsync(current => current with { SetupComplete = true });
+        Report("Setup complete.");
+    }
+
     public async Task RefreshAsync()
     {
         if (!CanScan)
@@ -114,6 +123,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private async Task SaveSettingsAsync(Func<LauncherSettings, LauncherSettings> change)
     {
+        if (!settingsLoaded)
+            throw new InvalidOperationException("Settings could not be loaded. Original preferences have been preserved.");
         await settingsGate.WaitAsync();
         try
         {

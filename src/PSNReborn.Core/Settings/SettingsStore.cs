@@ -23,7 +23,13 @@ public sealed class SettingsStore(string path)
         return settings;
     }
 
-    public async Task SaveAsync(LauncherSettings settings, CancellationToken cancellationToken = default)
+    public Task SaveAsync(LauncherSettings settings, CancellationToken cancellationToken = default) =>
+        WriteAsync(settings, overwrite: true, cancellationToken);
+
+    internal Task CreateAsync(LauncherSettings settings, CancellationToken cancellationToken) =>
+        WriteAsync(settings, overwrite: false, cancellationToken);
+
+    private async Task WriteAsync(LauncherSettings settings, bool overwrite, CancellationToken cancellationToken)
     {
         settings.Validate();
         await writes.WaitAsync(cancellationToken);
@@ -38,7 +44,7 @@ public sealed class SettingsStore(string path)
                 await stream.FlushAsync(cancellationToken);
             }
             cancellationToken.ThrowIfCancellationRequested();
-            File.Move(temporary, filePath, overwrite: true);
+            File.Move(temporary, filePath, overwrite);
         }
         finally
         {

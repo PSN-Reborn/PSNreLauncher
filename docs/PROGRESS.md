@@ -183,3 +183,12 @@ open.
 Follow-up fixes make cancellation per active task, prevent queue races, avoid
 disposing shared cancellation state while worker is active, and keep persistence
 safe during shutdown. Hosted verification of this correction is pending.
+
+Legacy settings import is now wired before desktop initialization. It checks
+Flutter's Windows roaming support location, imports theme, setup state and game
+folders atomically, preserves source JSON, and never overwrites existing C#
+settings. Explicit import tests cover Unicode data and destination precedence.
+
+Desktop onboarding now opens when `SetupComplete` is false, supports game-folder
+selection, persists completion atomically, and returns to Home. Hosted UI build
+verification remains required.
