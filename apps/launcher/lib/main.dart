@@ -161,9 +161,10 @@ class _UpdateCardState extends ConsumerState<_UpdateCard> {
       message = null;
     });
     try {
-      final result = await ref.read(updateServiceProvider).latestLauncherRelease(
-            currentVersion: '0.1.0',
-          );
+      final result =
+          await ref.read(updateServiceProvider).latestLauncherRelease(
+                currentVersion: '0.1.0',
+              );
       if (!mounted) return;
       setState(() {
         release = result;
@@ -181,26 +182,31 @@ class _UpdateCardState extends ConsumerState<_UpdateCard> {
     if (info == null || applying) return;
     setState(() => applying = true);
     try {
-    final target = File(Platform.resolvedExecutable).parent.path;
-    if (!await File('$target/installation.json').exists()) {
-      throw StateError('Portable installations require manual ZIP replacement.');
-    }
-    final directory = await getApplicationSupportDirectory();
-    if (!mounted) return;
-    final destination = File(
-      '${directory.path}/updates/${DateTime.now().microsecondsSinceEpoch}/PSN-Reborn-Setup-x64.exe',
-    );
-      final next = ref.read(downloadQueueProvider).enqueue(info.assetUrl, destination);
+      final target = File(Platform.resolvedExecutable).parent.path;
+      if (!await File('$target/installation.json').exists()) {
+        throw StateError(
+            'Portable installations require manual ZIP replacement.');
+      }
+      final directory = await getApplicationSupportDirectory();
+      if (!mounted) return;
+      final destination = File(
+        '${directory.path}/updates/${DateTime.now().microsecondsSinceEpoch}/PSN-Reborn-Setup-x64.exe',
+      );
+      final next =
+          ref.read(downloadQueueProvider).enqueue(info.assetUrl, destination);
       setState(() => task = next);
       await next.finished;
       if (!mounted) return;
       if (next.state != DownloadState.completed) {
-        setState(() => message = 'Update download ${next.state.name}: ${next.error}');
+        setState(() =>
+            message = 'Update download ${next.state.name}: ${next.error}');
         return;
       }
       await UpdateService.verifyInstaller(destination, info.digest);
       if (!mounted) return;
-      await Process.start(destination.path, ['--upgrade-after-exit', target, '$pid'], mode: ProcessStartMode.detached);
+      await Process.start(
+          destination.path, ['--upgrade-after-exit', target, '$pid'],
+          mode: ProcessStartMode.detached);
       exit(0);
     } catch (error) {
       if (mounted) setState(() => message = 'Update failed: $error');
@@ -228,9 +234,7 @@ class _UpdateCardState extends ConsumerState<_UpdateCard> {
           ),
           if (release != null)
             FilledButton(
-              onPressed: applying
-                  ? null
-                  : downloadAndApply,
+              onPressed: applying ? null : downloadAndApply,
               child: const Text('Download & apply update'),
             ),
         ]),

@@ -6,7 +6,9 @@ import 'package:dio/dio.dart';
 
 class ReleaseInfo {
   const ReleaseInfo(
-      {required this.version, required this.notes, required this.assetUrl,
+      {required this.version,
+      required this.notes,
+      required this.assetUrl,
       required this.digest});
   final String version;
   final String notes;
@@ -37,18 +39,22 @@ class UpdateService {
     final url = asset?['browser_download_url'] as String?;
     if (url == null) return null;
     final digest = asset?['digest'] as String?;
-    if (digest == null || !RegExp(r'^sha256:[0-9a-fA-F]{64}$').hasMatch(digest)) {
-      throw const FormatException('Release lacks a valid GitHub SHA-256 digest.');
+    if (digest == null ||
+        !RegExp(r'^sha256:[0-9a-fA-F]{64}$').hasMatch(digest)) {
+      throw const FormatException(
+          'Release lacks a valid GitHub SHA-256 digest.');
     }
     final uri = Uri.parse(url);
-    if (uri.scheme != 'https' || uri.host != 'github.com' ||
+    if (uri.scheme != 'https' ||
+        uri.host != 'github.com' ||
         !uri.path.startsWith('/PSN-Reborn/PSNreLauncher/releases/download/')) {
       throw const FormatException('Unexpected release asset URL.');
     }
     return ReleaseInfo(
         version: version,
         notes: data['body'] as String? ?? '',
-        assetUrl: uri, digest: digest.substring(7).toLowerCase());
+        assetUrl: uri,
+        digest: digest.substring(7).toLowerCase());
   }
 
   static Future<void> verifyInstaller(File installer, String expected) async {
@@ -57,7 +63,8 @@ class UpdateService {
     }
     final actual = await sha256.bind(installer.openRead()).first;
     if (actual.toString() != expected) {
-      throw const FormatException('Update checksum mismatch. Installer was not executed.');
+      throw const FormatException(
+          'Update checksum mismatch. Installer was not executed.');
     }
   }
 
