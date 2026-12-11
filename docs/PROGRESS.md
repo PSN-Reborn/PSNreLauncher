@@ -77,8 +77,11 @@ No acceptance item may be marked complete from source inspection alone.
 ## Implementation evidence
 
 - `843be2e`: pinned .NET SDK, core solution, atomic settings store, legacy
-  preference reader and four regression tests. Hosted run `48840465909` queued
-  when first inspected; no passing result claimed.
+  preference reader and four regression tests. Hosted run `48840465909`:
+  Windows job `150178722230` and Ubuntu job `150178722711` passed.
+  Windows log: build succeeded, 0 warnings/errors; 4 tests passed, 0 failed,
+  0 skipped. Overall run cancelled by newer branch push before macOS ran.
+- `97736ba`: library port queued in run `48840711884`; verification pending.
 - Library port adds bounded SFO parsing, Unicode metadata, game icons when
   present, deterministic title ordering, cancellation and per-directory errors.
   Regression tests cover malformed offsets/keys and missing directories.
