@@ -173,3 +173,9 @@ Windows ISO import core now uses read-only disk mounting, one-volume and
 PS3_GAME structure checks, encoded noninteractive PowerShell, guaranteed
 dismount, staged copy, and failure cleanup. Desktop picker wiring and hosted
 hardware acceptance remain open.
+
+C# download queue now persists atomic `download-history.json`, restores
+interrupted tasks as cancelled, serializes writes, supports cancel/retry, keeps
+one worker, and retains failure messages. Tests cover completion restoration and
+corrupt-history preservation. Resume/range requests and desktop queue UI remain
+open.
