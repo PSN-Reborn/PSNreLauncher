@@ -26,27 +26,47 @@ jobs:
           if ((Get-FileHash $file -Algorithm SHA256).Hash -ne '3F03BDA2522D1D10D05461CE8A47364F9AF6F5DC8642B7C45E43943DBA164303') { throw 'Vulkan digest mismatch.' }
           $p = Start-Process $file -ArgumentList '/S' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Vulkan install failed: $($p.ExitCode)" }
-      - name: Run clean direct and packaged comparison
-        shell: pwsh
-        run: ./scripts/investigate_firmware_runtime.ps1 -Root "$env:RUNNER_TEMP/firmware-root-cause"
+      - run: choco install unzip -y --no-progress
       - name: Install Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.5'
           channel: stable
           cache: true
+      - name: Build current launcher for actual packaging
+        working-directory: apps/launcher
+        shell: pwsh
+        run: |
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency validation failed.' }
+          flutter build windows --release
+          if ($LASTEXITCODE -ne 0) { throw 'Launcher build failed.' }
+      - name: Run clean official and extracted package comparison
+        shell: pwsh
+        run: ./scripts/investigate_firmware_runtime.ps1 -Root "$env:RUNNER_TEMP/firmware-root-cause" -LauncherBuild apps/launcher/build/windows/x64/runner/Release
       - name: Run launcher service scenario on fresh packaged copy
         working-directory: apps/launcher
         shell: pwsh
         run: |
-          $root = "$env:RUNNER_TEMP/firmware-root-cause/launcher"
-          New-Item -ItemType Directory -Force $root | Out-Null
-          Copy-Item "$env:RUNNER_TEMP/firmware-root-cause/packaged" "$root/rpcs3" -Recurse -Force
-          Remove-Item "$root/rpcs3/dev_flash" -Recurse -Force -ErrorAction SilentlyContinue
+          $root = "$env:RUNNER_TEMP/firmware-root-cause/launcher/PSN-Reborn"
           $env:PSN_FIRMWARE_TEST_ROOT = $root
           $env:PSN_FIRMWARE_TEST_PUP = "$env:RUNNER_TEMP/firmware-root-cause/PS3UPDAT.PUP"
+          $env:PSN_FIRMWARE_REPORT = "$env:RUNNER_TEMP/firmware-root-cause/report/launcher-service"
           flutter pub get --enforce-lockfile
-          flutter test runtime_test/firmware_runtime_test.dart --timeout 12m
+          flutter test runtime_test/firmware_comparison_test.dart --timeout 12m
+          if ($LASTEXITCODE -ne 0) { throw 'Launcher service comparison failed.' }
+      - name: Collect launcher scenario diagnostics
+        if: always()
+        shell: pwsh
+        run: |
+          $root = "$env:RUNNER_TEMP/firmware-root-cause"
+          $report = "$root/report/launcher-service"
+          New-Item -ItemType Directory -Force $report | Out-Null
+          $log = "$root/launcher/PSN-Reborn/rpcs3/log/RPCS3.log"
+          if (Test-Path $log) { Copy-Item $log "$report/RPCS3.log" }
+          Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-30)} -ErrorAction SilentlyContinue |
+            Where-Object { $_.Message -match 'rpcs3|0xc0000409' } |
+            Format-List TimeCreated,ProviderName,Id,Message | Out-File "$report/windows-events.txt"
       - name: Upload root-cause diagnostics
         if: always()
         uses: actions/upload-artifact@v4
