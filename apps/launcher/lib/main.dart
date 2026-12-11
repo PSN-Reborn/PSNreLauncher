@@ -172,6 +172,25 @@ class HomePage extends ConsumerWidget {
           Text('Your PlayStation 3 experience starts here.',
               style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 32),
+          if (status.asData?.value.firmwareInstalled == false)
+            ExpressiveCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Set up your PS3 firmware',
+                      style: Theme.of(context).textTheme.titleLarge),
+                  const Text(
+                      'Download firmware from Sony and install it before playing. '
+                      'Already have PS3UPDAT.PUP? You can select it instead.'),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () => context.push('/setup'),
+                    icon: const Icon(Icons.system_update_rounded),
+                    label: const Text('Download & install firmware'),
+                  ),
+                ],
+              ),
+            ),
           ExpressiveCard(
               child:
                   _StatusCard(status: status, rpcs3: ref.read(rpcs3Provider))),
