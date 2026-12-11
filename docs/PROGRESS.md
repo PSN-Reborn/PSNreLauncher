@@ -209,6 +209,17 @@ pass. Run `48882311829` is the first hosted validation of this installer path.
 Pushes no longer cancel in-flight package checks. Interactive setup, license
 review and visual parity remain open.
 
+Windows package evidence from run `48883391394`, job `150330593606`:
+`PSN-Reborn-Windows-x64.zip` SHA-256
+`4DA67BC9AFF849B682B4A78087D212B3B113BFE735FAE522C0144F5D86514EA7`;
+243 RPCS3 files verified after Unicode extraction. Installer smoke passed
+install, upgrade, locked-file rollback, uninstall, shortcut cleanup and user
+save retention. Artifact upload completed. In newer run `48883813619`, Windows
+job `150332073691` also opened both packaged windows and closed them with code
+0. Install/upgrade/rollback/uninstall passed again. ZIP SHA-256:
+`692CF3B36C5B275CC8E81BAF32834EB8570ABEEDA69F84F8CCC16B03E7173BCF`.
+This does not exercise every GUI action or establish Material visual parity.
+
 Settings UI now persists three Material accent seeds (`#CBB8FF`, blue,
 green), applies accent resources at runtime, and preserves light/dark/system
 theme behavior. Visual screenshot comparison remains open.
