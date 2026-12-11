@@ -9,7 +9,7 @@ permissions:
   contents: read
 concurrency:
   group: rewrite-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   verify:
     strategy:
@@ -69,13 +69,16 @@ jobs:
       - name: Verify C# portable ZIP
         run: ./scripts/verify_csharp_package.ps1 -PackageDirectory dist
       - name: Build C# setup bootstrapper
-        run: ./scripts/build_installer.ps1 -PackageDirectory dist
+        run: ./scripts/build_installer.ps1 -PackageDirectory dist -AvaloniaInstaller
+      - name: Smoke test install, upgrade, rollback and uninstall
+        run: ./scripts/smoke_installer.ps1 -PackageDirectory dist -LauncherName PSNReborn.Desktop.exe
       - name: Verify portable ZIP and Setup.exe
-        run: ./scripts/verify_csharp_package.ps1 -PackageDirectory dist
+        run: ./scripts/verify_csharp_package.ps1 -PackageDirectory dist -RequireSetup
       - uses: actions/upload-artifact@v4
         with:
           name: PSN-Reborn-CSharp-Windows-x64
           path: |
+            dist/PSN-Reborn-Setup-x64.exe
             dist/PSN-Reborn-Windows-x64.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error

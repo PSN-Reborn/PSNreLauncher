@@ -8,8 +8,15 @@ using Microsoft.Win32;
 
 namespace PsnReborn.Setup;
 
-internal static class Program
+internal static partial class Program
 {
+#if AVALONIA_INSTALLER
+    private const string LauncherName = "PSNReborn.Desktop.exe";
+    private const string LauncherVersion = "2.0.0";
+#else
+    private const string LauncherName = "psn_reborn.exe";
+    private const string LauncherVersion = "0.1.0";
+#endif
     private const string RegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\PSNReborn";
     private const string ManifestName = "installation.json";
     private static string Self => Environment.ProcessPath ?? throw new IOException("Cannot locate setup executable.");
@@ -46,7 +53,7 @@ internal static class Program
                         throw new IOException("Launcher did not close. Update was not applied.");
                 }
                 Upgrade(args[1]);
-                Process.Start(new ProcessStartInfo(Path.Combine(args[1], "psn_reborn.exe"))
+                Process.Start(new ProcessStartInfo(Path.Combine(args[1], LauncherName))
                 {
                     WorkingDirectory = args[1], UseShellExecute = false,
                 });
@@ -58,7 +65,11 @@ internal static class Program
                 RequirePayload(args[1]);
                 return 0;
             }
+#if AVALONIA_INSTALLER
+            return OpenAvaloniaInterface(args);
+#else
             return OpenInterface(args);
+#endif
         }
         catch (Exception error)
         {
@@ -69,6 +80,7 @@ internal static class Program
         }
     }
 
+#if !AVALONIA_INSTALLER
     private static int OpenInterface(string[] args)
     {
         var directory = Path.Combine(Path.GetTempPath(), "PSN-Reborn", Guid.NewGuid().ToString("N"));
@@ -99,6 +111,7 @@ internal static class Program
             Directory.Delete(directory, true);
         }
     }
+#endif
 
     private static void Install(string destination, bool desktop, bool startMenu)
     {
@@ -130,13 +143,13 @@ internal static class Program
             Directory.Move(staging, target);
             committed = true;
             foreach (var shortcut in shortcuts)
-                WindowsShortcut.Create(shortcut, Path.Combine(target, "psn_reborn.exe"));
+                WindowsShortcut.Create(shortcut, Path.Combine(target, LauncherName));
             using var key = Registry.CurrentUser.CreateSubKey(RegistryPath);
             key.SetValue("DisplayName", "PSN Reborn");
-            key.SetValue("DisplayVersion", "0.1.0");
+            key.SetValue("DisplayVersion", LauncherVersion);
             key.SetValue("Publisher", "PSN Reborn");
             key.SetValue("InstallLocation", target);
-            key.SetValue("DisplayIcon", Path.Combine(target, "psn_reborn.exe"));
+            key.SetValue("DisplayIcon", Path.Combine(target, LauncherName));
             key.SetValue("UninstallString", $"\"{Path.Combine(target, "Uninstall.exe")}\" --uninstall \"{target}\"");
             key.SetValue("NoModify", 1, RegistryValueKind.DWord);
             key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
@@ -322,7 +335,12 @@ internal static class Program
 
     private static void RequirePayload(string path)
     {
-        foreach (var name in new[] { "psn_reborn.exe", "flutter_windows.dll", "data/icudtl.dat", "rpcs3/rpcs3.exe" })
+#if AVALONIA_INSTALLER
+        string[] required = [LauncherName, "PSNReborn.Desktop.dll", "rpcs3/rpcs3.exe", "rpcs3/distribution-files.json"];
+#else
+        string[] required = [LauncherName, "flutter_windows.dll", "data/icudtl.dat", "rpcs3/rpcs3.exe"];
+#endif
+        foreach (var name in required)
             if (!File.Exists(Path.Combine(path, name))) throw new IOException($"Required payload file missing: {name}");
     }
 

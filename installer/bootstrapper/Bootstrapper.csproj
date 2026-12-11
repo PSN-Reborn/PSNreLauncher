@@ -13,8 +13,17 @@
     <AssemblyName>PSN-Reborn-Setup-x64</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(AvaloniaInstaller)' == 'true'">
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <DefineConstants>$(DefineConstants);AVALONIA_INSTALLER</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="$(PayloadDirectory)/installer-ui.zip" LogicalName="installer-ui.zip" />
+    <EmbeddedResource Include="$(PayloadDirectory)/installer-ui.zip" LogicalName="installer-ui.zip" Condition="'$(AvaloniaInstaller)' != 'true'" />
     <EmbeddedResource Include="$(PayloadDirectory)/payload.zip" LogicalName="payload.zip" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(AvaloniaInstaller)' == 'true'">
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Simple" Version="12.2.1" />
+    <AvaloniaResource Include="../../src/PSNReborn.Desktop/Styles/Material.axaml" Link="Styles/Material.axaml" />
   </ItemGroup>
 </Project>

@@ -1,4 +1,4 @@
-param([string]$PackageDirectory = 'dist')
+param([string]$PackageDirectory = 'dist', [string]$LauncherName = 'psn_reborn.exe')
 $ErrorActionPreference = 'Stop'
 $setup = (Resolve-Path "$PackageDirectory/PSN-Reborn-Setup-x64.exe").Path
 $target = Join-Path $env:RUNNER_TEMP 'PSN Reborn Unicode 测试'
@@ -7,7 +7,7 @@ if ($install.ExitCode -ne 0) {
     Get-Content "$env:RUNNER_TEMP/install-error.log"
     throw "Install smoke test failed: $($install.ExitCode)"
 }
-foreach ($file in @('psn_reborn.exe', 'rpcs3/rpcs3.exe', 'Uninstall.exe', 'installation.json')) {
+foreach ($file in @($LauncherName, 'rpcs3/rpcs3.exe', 'Uninstall.exe', 'installation.json')) {
     if (!(Test-Path "$target/$file")) { throw "Installed file missing: $file" }
 }
 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PSNReborn'
@@ -36,7 +36,7 @@ foreach ($entry in $before.Files) {
 $remove = Start-Process $setup -ArgumentList "--remove `"$target`"" -Wait -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/remove-output.log" -RedirectStandardError "$env:RUNNER_TEMP/remove-error.log"
 Get-Content "$env:RUNNER_TEMP/remove-error.log"
 if ($remove.ExitCode -ne 0) { throw "Uninstall smoke test failed: $($remove.ExitCode)" }
-if (Test-Path "$target/psn_reborn.exe") { throw 'Launcher was not removed.' }
+if (Test-Path "$target/$LauncherName") { throw 'Launcher was not removed.' }
 if (!(Test-Path "$target/rpcs3/dev_hdd0/home/00000001/savedata/preserve.txt")) { throw 'Personal data was deleted.' }
 if (Test-Path $key) { throw 'Uninstall registration was not removed.' }
 foreach ($link in $links) { if (Test-Path $link) { throw "Shortcut was not removed: $link" } }

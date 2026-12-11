@@ -1,4 +1,4 @@
-param([Parameter(Mandatory = $true)][string]$PackageDirectory)
+param([Parameter(Mandatory = $true)][string]$PackageDirectory, [switch]$RequireSetup)
 $ErrorActionPreference = 'Stop'
 $zip = Join-Path $PackageDirectory 'PSN-Reborn-Windows-x64.zip'
 $sums = Join-Path $PackageDirectory 'SHA256SUMS.txt'
@@ -16,8 +16,8 @@ foreach ($line in Get-Content $sums) {
   $verified[$name] = $actual
 }
 if (!$verified.ContainsKey('PSN-Reborn-Windows-x64.zip')) { throw 'Portable ZIP checksum missing.' }
-if (Test-Path (Join-Path $PackageDirectory 'PSN-Reborn-Setup-x64.exe') -and !$verified.ContainsKey('PSN-Reborn-Setup-x64.exe')) {
-  throw 'Setup.exe exists but checksum is missing.'
+if ($RequireSetup -and !$verified.ContainsKey('PSN-Reborn-Setup-x64.exe')) {
+  throw 'Setup.exe checksum missing.'
 }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip))
