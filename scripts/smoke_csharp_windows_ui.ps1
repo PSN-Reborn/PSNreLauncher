@@ -101,7 +101,11 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
         $null = Find-Control $window ([Windows.Automation.ControlType]::Text) 'PSN Reborn'
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-home-compact.png')
     }
-    Test-Window (Join-Path $root 'PSN-Reborn-Setup-x64.exe') 'Install PSN Reborn'
+    $setupTitle = 'Install PSN Reborn'
+    if (Test-Path 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/PSNReborn') {
+        $setupTitle = 'Upgrade PSN Reborn'
+    }
+    Test-Window (Join-Path $root 'PSN-Reborn-Setup-x64.exe') $setupTitle
 
     $emulator = Join-Path $extract 'PSN-Reborn/rpcs3'
     if ($FirmwarePup) {
