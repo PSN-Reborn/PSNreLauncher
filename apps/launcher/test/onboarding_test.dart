@@ -1,25 +1,51 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psn_reborn/firmware_page.dart';
 import 'package:psn_reborn/services/download_queue.dart';
 import 'package:psn_reborn/services/rpcs3_service.dart';
 
+class MissingFirmwareService extends Rpcs3Service {
+  @override
+  Future<bool> hasFirmware() async => false;
+}
+
+class InstalledFirmwareService extends Rpcs3Service {
+  @override
+  Future<bool> hasFirmware() async => true;
+}
+
 void main() {
+  testWidgets('detected firmware enables setup completion', (tester) async {
+    final queue = DownloadQueue();
+    addTearDown(queue.dispose);
+    var completed = false;
+    await tester.pumpWidget(MaterialApp(
+      home: FirmwarePage(
+        queue: queue,
+        rpcs3: InstalledFirmwareService(),
+        onInstalled: () => fail('No installation should run during detection.'),
+        onComplete: () async {
+          completed = true;
+        },
+        onLater: () => fail('Completion must not defer setup.'),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Finish setup'), 300);
+    await tester.tap(find.text('Finish setup'));
+    await tester.pumpAndSettle();
+    expect(completed, isTrue);
+  });
   testWidgets('setup requires detected firmware and permits explicit deferral',
       (tester) async {
-    final root = await Directory.systemTemp.createTemp('onboarding-');
     final queue = DownloadQueue();
-    addTearDown(() async {
-      await queue.dispose();
-      await root.delete(recursive: true);
-    });
+    addTearDown(queue.dispose);
     var completed = false;
     var deferred = false;
     await tester.pumpWidget(MaterialApp(
         home: FirmwarePage(
       queue: queue,
-      rpcs3: Rpcs3Service(root: root),
+      rpcs3: MissingFirmwareService(),
       onInstalled: () {},
       onComplete: () async {
         completed = true;
