@@ -8,7 +8,7 @@ void main() {
   test('discovers official link without pinning an obsolete version', () {
     final uri =
         FirmwareSource.parseDownloadLink('<a href="$link">Download</a>');
-    expect(uri.scheme, 'https');
+    expect(uri.scheme, 'http');
     expect(uri.host, 'dus01.ps3.update.playstation.net');
     expect(uri.path, endsWith('/version/PS3UPDAT.PUP'));
   });
@@ -16,7 +16,7 @@ void main() {
   test('duplicate official links are accepted', () {
     expect(
       FirmwareSource.parseDownloadLink('<a href="$link"><a href="$link">'),
-      Uri.parse(link).replace(scheme: 'https'),
+      Uri.parse(link),
     );
   });
 

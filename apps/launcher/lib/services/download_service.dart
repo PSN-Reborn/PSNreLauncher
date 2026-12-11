@@ -29,8 +29,16 @@ class DownloadService {
     void Function(DownloadProgress progress)? onProgress,
     CancelToken? cancelToken,
   }) async {
-    if (uri.scheme != 'https') {
-      throw ArgumentError.value(uri, 'uri', 'HTTPS required');
+    final officialFirmware = uri.scheme == 'http' &&
+        RegExp(r'^dus\d{2}\.ps3\.update\.playstation\.net$')
+            .hasMatch(uri.host) &&
+        uri.path.startsWith('/update/ps3/image/') &&
+        uri.path.endsWith('/PS3UPDAT.PUP') &&
+        uri.userInfo.isEmpty &&
+        !uri.hasPort &&
+        !uri.hasQuery;
+    if (uri.scheme != 'https' && !officialFirmware) {
+      throw ArgumentError.value(uri, 'uri', 'HTTPS required except official Sony firmware endpoint');
     }
     if (await destination.exists()) {
       throw FileSystemException('Destination already exists', destination.path);
