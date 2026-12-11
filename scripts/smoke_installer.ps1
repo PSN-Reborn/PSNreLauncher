@@ -2,8 +2,11 @@ param([string]$PackageDirectory = 'dist')
 $ErrorActionPreference = 'Stop'
 $setup = (Resolve-Path "$PackageDirectory/PSN-Reborn-Setup-x64.exe").Path
 $target = Join-Path $env:RUNNER_TEMP 'PSN Reborn Unicode 测试'
-$install = Start-Process $setup -ArgumentList "--install `"$target`" --desktop --start-menu" -Wait -PassThru
-if ($install.ExitCode -ne 0) { throw "Install smoke test failed: $($install.ExitCode)" }
+$install = Start-Process $setup -ArgumentList "--install `"$target`" --desktop --start-menu" -Wait -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/install-output.log" -RedirectStandardError "$env:RUNNER_TEMP/install-error.log"
+if ($install.ExitCode -ne 0) {
+    Get-Content "$env:RUNNER_TEMP/install-error.log"
+    throw "Install smoke test failed: $($install.ExitCode)"
+}
 foreach ($file in @('psn_reborn.exe', 'rpcs3/rpcs3.exe', 'Uninstall.exe', 'installation.json')) {
     if (!(Test-Path "$target/$file")) { throw "Installed file missing: $file" }
 }
@@ -16,7 +19,8 @@ $links = @(
 foreach ($link in $links) { if (!(Test-Path $link)) { throw "Shortcut missing: $link" } }
 New-Item -ItemType Directory -Force "$target/rpcs3/dev_hdd0/home/00000001/savedata" | Out-Null
 Set-Content "$target/rpcs3/dev_hdd0/home/00000001/savedata/preserve.txt" 'User save sentinel'
-$remove = Start-Process $setup -ArgumentList "--remove `"$target`"" -Wait -PassThru
+$remove = Start-Process $setup -ArgumentList "--remove `"$target`"" -Wait -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/remove-output.log" -RedirectStandardError "$env:RUNNER_TEMP/remove-error.log"
+Get-Content "$env:RUNNER_TEMP/remove-error.log"
 if ($remove.ExitCode -ne 0) { throw "Uninstall smoke test failed: $($remove.ExitCode)" }
 if (Test-Path "$target/psn_reborn.exe") { throw 'Launcher was not removed.' }
 if (!(Test-Path "$target/rpcs3/dev_hdd0/home/00000001/savedata/preserve.txt")) { throw 'Personal data was deleted.' }

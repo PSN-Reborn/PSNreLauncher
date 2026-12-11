@@ -202,7 +202,8 @@ internal static class Program
 
     private static string SafePath(string root, string relative)
     {
-        if (Path.IsPathRooted(relative) || relative.Contains(':') || relative.Contains('\\'))
+        relative = relative.Replace('\\', '/');
+        if (Path.IsPathRooted(relative) || relative.Contains(':'))
             throw new IOException("Unsafe payload path.");
         var full = Path.GetFullPath(Path.Combine(root, relative));
         var prefix = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
