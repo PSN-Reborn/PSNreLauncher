@@ -54,7 +54,7 @@ class PsnApp extends ConsumerStatefulWidget {
 
 class _PsnAppState extends ConsumerState<PsnApp> {
   late ThemeMode themeMode;
-  final router = GoRouter(routes: [
+  late final router = GoRouter(initialLocation: ref.read(settingsProvider).setupComplete ? '/' : '/setup', routes: [
     GoRoute(path: '/', builder: (_, __) => const Shell()),
     GoRoute(path: '/setup', builder: (_, __) => const SetupPage()),
   ]);
@@ -492,6 +492,15 @@ class SetupPage extends ConsumerWidget {
       queue: ref.watch(downloadQueueProvider),
       rpcs3: ref.watch(rpcs3Provider),
       onInstalled: () => ref.invalidate(statusProvider),
+      onComplete: () async {
+        if (!await ref.read(rpcs3Provider).hasFirmware()) {
+          throw StateError('Install firmware before completing setup.');
+        }
+        await ref.read(settingsProvider).setSetupComplete(true);
+        ref.invalidate(statusProvider);
+        if (context.mounted) context.go('/');
+      },
+      onLater: () => context.go('/'),
     );
   }
 }

@@ -16,11 +16,15 @@ class FirmwarePage extends StatefulWidget {
     required this.queue,
     required this.rpcs3,
     required this.onInstalled,
+    required this.onComplete,
+    required this.onLater,
   });
 
   final DownloadQueue queue;
   final Rpcs3Service rpcs3;
   final VoidCallback onInstalled;
+  final Future<void> Function() onComplete;
+  final VoidCallback onLater;
 
   @override
   State<FirmwarePage> createState() => _FirmwarePageState();
@@ -32,6 +36,22 @@ class _FirmwarePageState extends State<FirmwarePage> {
   File? selected;
   DownloadTask? download;
   CancelToken? discovery;
+  bool firmwareReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    checkFirmware();
+  }
+
+  Future<void> checkFirmware() async {
+    try {
+      final ready = await widget.rpcs3.hasFirmware();
+      if (mounted) setState(() => firmwareReady = ready);
+    } catch (error) {
+      if (mounted) setState(() => message = 'Firmware detection failed: $error');
+    }
+  }
 
   Future<bool> confirmInstall() async {
     final installed = await widget.rpcs3.hasFirmware();
@@ -98,6 +118,7 @@ class _FirmwarePageState extends State<FirmwarePage> {
     setState(() => message = 'Installing firmware. Progress is indeterminate.');
     await widget.rpcs3.installFirmware(pup);
     widget.onInstalled();
+    await checkFirmware();
     if (mounted) setState(() => message = 'Firmware installation verified.');
   }
 
@@ -171,6 +192,7 @@ class _FirmwarePageState extends State<FirmwarePage> {
                                 'In RPCS3: File > Install Firmware > select PS3UPDAT.PUP.');
                             await widget.rpcs3.launch();
                             widget.onInstalled();
+                            await checkFirmware();
                           }),
                   child: const Text('Open RPCS3 Firmware Installer'),
                 ),
@@ -197,6 +219,18 @@ class _FirmwarePageState extends State<FirmwarePage> {
               },
             ),
           if (message != null) SelectableText(message!),
+          const SizedBox(height: 24),
+          Text(firmwareReady ? 'Installed firmware detected.' : 'Firmware is required to play games.'),
+          Wrap(spacing: 16, children: [
+            FilledButton(
+              onPressed: busy || !firmwareReady ? null : () => run(widget.onComplete),
+              child: const Text('Finish setup'),
+            ),
+            TextButton(
+              onPressed: busy ? null : widget.onLater,
+              child: const Text('Set up later'),
+            ),
+          ]),
         ],
       ),
     );
