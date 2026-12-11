@@ -194,7 +194,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 
   Future<void> play(GameEntry game) async {
-    setState(() { playing = true; error = null; });
+    setState(() {
+      playing = true;
+      error = null;
+    });
     try {
       await ref.read(rpcs3Provider).launch(game: game.path);
     } catch (failure) {
@@ -210,7 +213,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     if (roots.any((root) => root.path == path)) return;
     try {
       await ref.read(settingsProvider).setGameDirectories([
-        ...roots.map((root) => root.path), path,
+        ...roots.map((root) => root.path),
+        path,
       ]);
     } catch (failure) {
       if (mounted) setState(() => error = '$failure');

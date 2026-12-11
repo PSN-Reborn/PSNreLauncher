@@ -65,6 +65,7 @@ class Rpcs3Service {
     final exe = executable;
     if (exe == null) throw StateError('Bundled RPCS3 executable not found.');
     final arguments = game == null ? <String>[] : await gameArguments(game);
+    if (_busy) throw StateError('RPCS3 is already starting or running.');
     _busy = true;
     try {
       final process = await Process.start(
@@ -96,6 +97,7 @@ class Rpcs3Service {
     final exe = executable;
     if (exe == null) throw StateError('Bundled RPCS3 executable not found.');
     await validateFirmware(pup);
+    if (_busy) throw StateError('Close RPCS3 before installing firmware.');
     _busy = true;
     try {
       final result = await Process.run(

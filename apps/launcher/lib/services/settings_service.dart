@@ -7,7 +7,8 @@ class SettingsService {
       List.unmodifiable(preferences.getStringList('game_directories') ?? []);
 
   Future<void> setGameDirectories(Iterable<String> paths) async {
-    if (!await preferences.setStringList('game_directories', paths.toSet().toList())) {
+    if (!await preferences.setStringList(
+        'game_directories', paths.toSet().toList())) {
       throw StateError('Could not save game directories.');
     }
   }
