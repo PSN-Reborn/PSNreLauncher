@@ -178,7 +178,9 @@ class Rpcs3Service {
             'Install the current Vulkan runtime or GPU driver and Microsoft '
             'Visual C++ x64 Redistributable, then retry.');
       }
-      if (code != 0 || !await hasFirmware()) {
+      final firmwareReady = await hasFirmware();
+      final knownTeardown = code == -1073740791 || code == 3221226505;
+      if ((!knownTeardown && code != 0) || !firmwareReady) {
         throw StateError(
           'Firmware installation could not be verified. '
           'RPCS3 exit code: $code. '
