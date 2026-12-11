@@ -87,12 +87,36 @@ jobs:
       - name: Build C# setup bootstrapper
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: ./scripts/build_installer.ps1 -PackageDirectory dist -AvaloniaInstaller
+      - name: Smoke test install, upgrade handoff, rollback and uninstall
+        if: runner.os == 'Windows' && github.event_name != 'pull_request'
+        run: ./scripts/smoke_installer.ps1 -PackageDirectory dist -LauncherName PSNReborn.Desktop.exe
+      - name: Install verified Windows RPCS3 runtime prerequisites
+        if: runner.os == 'Windows' && github.event_name != 'pull_request'
+        run: |
+          $vc = Join-Path $env:RUNNER_TEMP 'vc_redist.x64.exe'
+          Invoke-WebRequest 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $vc
+          $signature = Get-AuthenticodeSignature $vc
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+            throw 'Microsoft runtime signature verification failed.'
+          }
+          $result = Start-Process $vc -ArgumentList '/install /quiet /norestart' -Wait -PassThru
+          if ($result.ExitCode -notin @(0, 1638, 3010)) { throw "Microsoft runtime installation failed: $($result.ExitCode)" }
+          $vulkan = Join-Path $env:RUNNER_TEMP 'vulkan-runtime.exe'
+          Invoke-WebRequest 'https://sdk.lunarg.com/sdk/download/1.4.363.0/windows/VulkanRT-X64-1.4.363.0-Installer.exe' -OutFile $vulkan
+          if ((Get-FileHash $vulkan -Algorithm SHA256).Hash -ne '3F03BDA2522D1D10D05461CE8A47364F9AF6F5DC8642B7C45E43943DBA164303') {
+            throw 'Vulkan runtime SHA-256 mismatch.'
+          }
+          $signature = Get-AuthenticodeSignature $vulkan
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'LunarG') {
+            throw 'Vulkan runtime signature verification failed.'
+          }
+          $result = Start-Process $vulkan -ArgumentList '/S' -PassThru
+          if (!$result.WaitForExit(180000) -or $result.ExitCode -ne 0 -or !(Test-Path "$env:WINDIR/System32/vulkan-1.dll")) {
+            throw 'Vulkan runtime installation failed.'
+          }
       - name: Open packaged launcher and setup windows
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: ./scripts/smoke_csharp_windows_ui.ps1 -PackageDirectory dist
-      - name: Smoke test install, upgrade, rollback and uninstall
-        if: runner.os == 'Windows' && github.event_name != 'pull_request'
-        run: ./scripts/smoke_installer.ps1 -PackageDirectory dist -LauncherName PSNReborn.Desktop.exe
       - name: Verify portable ZIP and Setup.exe
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: ./scripts/verify_csharp_package.ps1 -PackageDirectory dist -RequireSetup

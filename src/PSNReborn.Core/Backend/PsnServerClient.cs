@@ -101,5 +101,4 @@ public sealed class PsnServerClient(HttpClient http, Uri baseUri)
         uri.UserInfo.Length == 0 && uri.Query.Length == 0 && uri.Fragment.Length == 0
         ? new Uri(uri.AbsoluteUri.TrimEnd('/') + "/")
         : throw new ArgumentException("PSNserver requires HTTPS, or HTTP on loopback, without credentials, query, or fragment.", nameof(uri));
-
 }

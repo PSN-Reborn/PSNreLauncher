@@ -42,7 +42,18 @@ try {
     Write-Output 'Packaged RPCS3 version command exited with code 0 from a Unicode path.'
 } finally {
     if (!$rpcs3 -or $rpcs3.HasExited) {
-        Remove-Item -LiteralPath $extract -Recurse -Force -ErrorAction Continue
+        $removed = $false
+        for ($attempt = 0; $attempt -lt 20 -and !$removed; $attempt++) {
+            try {
+                Remove-Item -LiteralPath $extract -Recurse -Force -ErrorAction Stop
+                $removed = $true
+            } catch {
+                Start-Sleep -Milliseconds 500
+            }
+        }
+        if (!$removed) {
+            Write-Warning "Packaged RPCS3 left a child file open; retaining smoke directory for runner cleanup: $extract"
+        }
     }
     if ($rpcs3) { $rpcs3.Dispose() }
 }
