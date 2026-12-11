@@ -1,0 +1,57 @@
+name: Firmware root cause investigation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install official Visual C++ runtime
+        shell: pwsh
+        run: |
+          $file = "$env:RUNNER_TEMP/vc_redist.x64.exe"
+          Invoke-WebRequest https://aka.ms/vs/17/release/vc_redist.x64.exe -OutFile $file
+          $sig = Get-AuthenticodeSignature $file
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw 'Invalid VC++ signature.' }
+          $p = Start-Process $file -ArgumentList '/install /quiet /norestart' -Wait -PassThru
+          if ($p.ExitCode -notin @(0,1638,3010)) { throw "VC++ install failed: $($p.ExitCode)" }
+      - name: Install official Vulkan runtime
+        shell: pwsh
+        run: |
+          $file = "$env:RUNNER_TEMP/vulkan.exe"
+          Invoke-WebRequest https://sdk.lunarg.com/sdk/download/1.4.363.0/windows/VulkanRT-X64-1.4.363.0-Installer.exe -OutFile $file
+          if ((Get-FileHash $file -Algorithm SHA256).Hash -ne '3F03BDA2522D1D10D05461CE8A47364F9AF6F5DC8642B7C45E43943DBA164303') { throw 'Vulkan digest mismatch.' }
+          $p = Start-Process $file -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Vulkan install failed: $($p.ExitCode)" }
+      - name: Run clean direct and packaged comparison
+        shell: pwsh
+        run: ./scripts/investigate_firmware_runtime.ps1 -Root "$env:RUNNER_TEMP/firmware-root-cause"
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+      - name: Run launcher service scenario on fresh packaged copy
+        working-directory: apps/launcher
+        shell: pwsh
+        run: |
+          $root = "$env:RUNNER_TEMP/firmware-root-cause/launcher"
+          New-Item -ItemType Directory -Force $root | Out-Null
+          Copy-Item "$env:RUNNER_TEMP/firmware-root-cause/packaged" "$root/rpcs3" -Recurse -Force
+          Remove-Item "$root/rpcs3/dev_flash" -Recurse -Force -ErrorAction SilentlyContinue
+          $env:PSN_FIRMWARE_TEST_ROOT = $root
+          $env:PSN_FIRMWARE_TEST_PUP = "$env:RUNNER_TEMP/firmware-root-cause/PS3UPDAT.PUP"
+          flutter pub get --enforce-lockfile
+          flutter test runtime_test/firmware_runtime_test.dart --timeout 12m
+      - name: Upload root-cause diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-root-cause
+          path: ${{ runner.temp }}/firmware-root-cause/report
+          if-no-files-found: error
+          retention-days: 14
