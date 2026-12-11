@@ -1,4 +1,4 @@
-param([Parameter(Mandatory = $true)][string]$PackageDirectory)
+param([Parameter(Mandatory = $true)][string]$PackageDirectory, [string]$FirmwarePup)
 $ErrorActionPreference = 'Stop'
 
 function Test-Window([string]$Executable, [string]$Title, [scriptblock]$Exercise) {
@@ -97,6 +97,17 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
     Test-Window (Join-Path $root 'PSN-Reborn-Setup-x64.exe') 'Install PSN Reborn'
 
     $emulator = Join-Path $extract 'PSN-Reborn/rpcs3'
+    if ($FirmwarePup) {
+        & "$PSScriptRoot/install_firmware_windows_ui.ps1" -EmulatorDirectory $emulator -Pup (Resolve-Path $FirmwarePup).Path -DiagnosticsDirectory "$env:RUNNER_TEMP/rewrite-ui"
+        Test-Window (Join-Path $extract 'PSN-Reborn/PSNReborn.Desktop.exe') 'PSN Reborn' {
+            param($handle)
+            $window = [Windows.Automation.AutomationElement]::FromHandle($handle)
+            Invoke-LauncherButton $window 'Firmware'
+            Invoke-LauncherButton $window 'Check files'
+            $null = Find-Control $window ([Windows.Automation.ControlType]::Text) 'Firmware 04.9300 files detected.'
+        }
+        Write-Output 'Fresh packaged launcher recognized firmware 04.9300 after GUI install.'
+    }
     $start = New-Object Diagnostics.ProcessStartInfo
     $start.FileName = Join-Path $emulator 'rpcs3.exe'
     $start.WorkingDirectory = $emulator
