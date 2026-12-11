@@ -54,10 +54,13 @@ class PsnApp extends ConsumerStatefulWidget {
 
 class _PsnAppState extends ConsumerState<PsnApp> {
   late ThemeMode themeMode;
-  late final router = GoRouter(initialLocation: ref.read(settingsProvider).setupComplete ? '/' : '/setup', routes: [
-    GoRoute(path: '/', builder: (_, __) => const Shell()),
-    GoRoute(path: '/setup', builder: (_, __) => const SetupPage()),
-  ]);
+  late final router = GoRouter(
+      initialLocation:
+          ref.read(settingsProvider).setupComplete ? '/' : '/setup',
+      routes: [
+        GoRoute(path: '/', builder: (_, __) => const Shell()),
+        GoRoute(path: '/setup', builder: (_, __) => const SetupPage()),
+      ]);
 
   @override
   void dispose() {

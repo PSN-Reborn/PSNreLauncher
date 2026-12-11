@@ -49,7 +49,8 @@ class _FirmwarePageState extends State<FirmwarePage> {
       final ready = await widget.rpcs3.hasFirmware();
       if (mounted) setState(() => firmwareReady = ready);
     } catch (error) {
-      if (mounted) setState(() => message = 'Firmware detection failed: $error');
+      if (mounted)
+        setState(() => message = 'Firmware detection failed: $error');
     }
   }
 
@@ -220,10 +221,13 @@ class _FirmwarePageState extends State<FirmwarePage> {
             ),
           if (message != null) SelectableText(message!),
           const SizedBox(height: 24),
-          Text(firmwareReady ? 'Installed firmware detected.' : 'Firmware is required to play games.'),
+          Text(firmwareReady
+              ? 'Installed firmware detected.'
+              : 'Firmware is required to play games.'),
           Wrap(spacing: 16, children: [
             FilledButton(
-              onPressed: busy || !firmwareReady ? null : () => run(widget.onComplete),
+              onPressed:
+                  busy || !firmwareReady ? null : () => run(widget.onComplete),
               child: const Text('Finish setup'),
             ),
             TextButton(

@@ -18,7 +18,6 @@ void main() {
       onLater: () { deferred = true; },
     )));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Finish setup'), 300);
     final finish = find.widgetWithText(FilledButton, 'Finish setup');
     expect(tester.widget<FilledButton>(finish).onPressed, isNull);
     await tester.ensureVisible(find.text('Set up later'));
