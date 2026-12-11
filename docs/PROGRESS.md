@@ -151,3 +151,11 @@ SHA-256. It streams with real progress, validates the PUP header and leaves
 installation to RPCS3's GUI. No Sony firmware is bundled. This download flow
 awaits hosted verification. A verified automatic installer, ISO import,
 download queue/resume/history, and release packaging remain open.
+
+C# RPCS3 updater transaction now validates manifest ownership and SHA-256,
+rejects unsafe paths and reparse points, preserves unowned user files, swaps
+staged sibling directories, verifies post-swap content, and restores original
+directory on validation failure. Tests cover preservation, modified owned-file
+refusal, traversal refusal, and post-swap rollback. It accepts extracted trusted
+payloads; 7z extraction, release metadata verification, process exclusion, and
+installer packaging remain open.
