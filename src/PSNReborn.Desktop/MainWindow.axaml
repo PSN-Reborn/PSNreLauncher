@@ -77,14 +77,6 @@
               <Button Content="Continue" Classes="tonal" Click="CompleteSetup" Margin="0,0,12,12" />
             </WrapPanel>
           </StackPanel></Border>
-          <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="12">
-            <TextBlock Text="RPCS3 updates" Classes="section" />
-            <TextBlock x:Name="Rpcs3UpdateStatus" Text="Check official RPCS3 Windows releases." TextWrapping="Wrap" />
-            <WrapPanel>
-              <Button x:Name="CheckRpcs3UpdateButton" Content="Check for RPCS3 updates" Classes="tonal" Click="CheckRpcs3Update" Margin="0,0,12,8" />
-              <Button x:Name="ApplyRpcs3UpdateButton" Content="Download and apply" IsVisible="False" Click="ApplyRpcs3Update" />
-            </WrapPanel>
-          </StackPanel></Border>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsDownloads}" Spacing="16">
           <Border Classes="card"><StackPanel Spacing="12">
@@ -125,6 +117,14 @@
             <WrapPanel>
               <Button x:Name="CheckLauncherUpdateButton" Content="Check for updates" Classes="tonal" Click="CheckLauncherUpdate" Margin="0,0,12,8" />
               <Button x:Name="ApplyLauncherUpdateButton" Content="Download and restart" IsVisible="False" Click="ApplyLauncherUpdate" />
+            </WrapPanel>
+          </StackPanel></Border>
+          <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="12">
+            <TextBlock Text="RPCS3 updates" Classes="section" />
+            <TextBlock x:Name="Rpcs3UpdateStatus" Text="Check official RPCS3 Windows releases." TextWrapping="Wrap" />
+            <WrapPanel>
+              <Button x:Name="CheckRpcs3UpdateButton" Content="Check for RPCS3 updates" Classes="tonal" Click="CheckRpcs3Update" Margin="0,0,12,8" />
+              <Button x:Name="ApplyRpcs3UpdateButton" Content="Download and apply" IsVisible="False" Click="ApplyRpcs3Update" />
             </WrapPanel>
           </StackPanel></Border>
           <Border Classes="card"><StackPanel Spacing="16">

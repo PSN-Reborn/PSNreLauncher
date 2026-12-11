@@ -2,7 +2,9 @@
 
 ## Acceptance status
 
-Not release-ready. No C# rewrite build or distribution has been verified.
+Not release-ready. C# Windows distributions and hosted cross-platform builds
+are verified; backend parity, final license audit, screenshot comparison and
+Flutter removal remain open.
 Work branch: `rewrite/csharp-avalonia`. Preserved reference:
 `archive/flutter-pre-2.0` at `f9d8d53233edab07b6d5c19a3d04c316a65550d5`.
 Both branches pushed; main and published releases unchanged.
@@ -40,7 +42,7 @@ Source references: `apps/launcher/lib`, `apps/installer/lib/main.dart`,
 - Existing theme has no user-selectable accent or responsive bottom navigation.
 - No tracked screen-reference screenshots found in file inventory; capture
   Flutter reference before removal. Existing source remains reference meanwhile.
-- Bootstrapper still requires Flutter payload; uninstaller leaves its own EXE.
+- Bootstrapper now builds Avalonia setup payload; final signed-release review remains open.
 - PSNserver README documents registration, login sessions, logout and own profile;
   explicitly says device authorization/OAuth/PKCE are not implemented.
 
@@ -58,21 +60,22 @@ Source references: `apps/launcher/lib`, `apps/installer/lib/main.dart`,
 - [x] Preserve reference branch and create isolated rewrite branch.
 - [x] Audit main screens, key persistence formats, updater and installer.
 - [ ] Complete remaining service/test/packaging audit and visual references.
-- [ ] Establish pinned .NET/Avalonia solution and hosted CI.
-- [ ] Port settings and legacy data migration with regression tests.
-- [ ] Port firmware, RPCS3 lifecycle and imports.
-- [ ] Port downloads, queue and resumable transfers.
-- [ ] Port transactional updater with rollback tests.
-- [ ] Port library and navigation/onboarding.
+- [x] Establish pinned .NET/Avalonia solution and hosted CI.
+- [x] Port settings and legacy data migration with regression tests.
+- [x] Port firmware, RPCS3 lifecycle and imports.
+- [x] Port downloads, queue and resumable transfers.
+- [x] Port transactional updater with rollback tests.
+- [x] Port library and navigation/onboarding.
 - [ ] Recreate and visually verify Material 3 themes and screens.
 - [ ] Implement documented backend integration and secure credentials.
-- [ ] Verify custom installer, upgrades, uninstall and portable ZIP.
+- [x] Verify custom installer, upgrades, uninstall and portable ZIP.
 - [ ] Verify full bundled official RPCS3 and licenses.
 - [ ] Remove Flutter only after parity; verify no distribution dependency remains.
 - [ ] Final review, complete CI acceptance, release preparation.
 
-Next: establish solution and first tested core feature, then extend feature parity.
-No acceptance item may be marked complete from source inspection alone.
+Next: complete backend decision, visual comparison, license audit and final
+artifact acceptance. No acceptance item may be marked complete from source
+inspection alone.
 
 ## Implementation evidence
 
@@ -100,7 +103,8 @@ SimpleTheme supplies base control infrastructure; buttons and cards have explici
 PSN Material styling. This is not yet full visual parity: accent palettes, motion,
 responsive navigation, focus treatments and remaining controls/screens need work.
 Brand asset remains linked to original file until safe final cleanup.
-No desktop build, screenshots or runtime verification claimed yet.
+Windows desktop opening and setup runtime checks later passed. Screenshot
+comparison remains outstanding.
 
 RPCS3 core now supports strict package validation, RAP validation and atomic
 license copy, plus game executable launching through explicit process paths.
@@ -236,6 +240,19 @@ are rejected. Launcher update catalog now validates GitHub repository asset URLs
 SHA-256 digests, release versions and redirect hosts before download; installed
 launcher UI can stage verified Setup.exe and hand off after RPCS3 process
 exclusion. Hosted verification pending.
+
+Run `48885907404` passed 43 tests per hosted OS, including valid resume,
+range ignored, and HTTP 416 fallback. Windows again verified both packaged
+windows and installer operations; ZIP SHA-256
+`1DF7456B56E55CAC87680F4F7157A6B831517FE5EBA8E3BA92E12683746BA0E3`.
+Run `48886400321` passed the same matrix and Windows checks for launcher
+update controls. This did not apply a live launcher update.
+
+Commits `e85ded4`, `ea7f2fe` and `d105914` add a checksum-verified official
+RPCS3 archive reader, portable update controls, About, and compact navigation.
+Remaining update acceptance: test an actual official archive through the C#
+extraction and transaction, exercise packaged launcher handoff and preserve
+installer ownership when supporting standalone RPCS3 updates on installed copies.
 
 Earlier run `48881983755` downloaded the pinned RPCS3 and created the ZIP,
 then stopped in the verifier because PowerShell treated `-and` as a
