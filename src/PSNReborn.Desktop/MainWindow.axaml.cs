@@ -402,6 +402,8 @@ public sealed partial class MainWindow : Window
 
     private async void CompleteSetup(object? sender, RoutedEventArgs args) => await ExecuteAsync(async () =>
     {
+        if (!(await InspectFirmwareAsync()).FilesPresent)
+            throw new InvalidOperationException("Install firmware before finishing setup.");
         await model.CompleteSetupAsync();
         model.Navigate("Home");
     });
@@ -517,10 +519,12 @@ public sealed partial class MainWindow : Window
 
     private async Task ReportFirmwareFilesAsync()
     {
-        var target = installation ?? throw new PlatformNotSupportedException("Bundled RPCS3 is currently implemented for Windows.");
-        var state = await FirmwareFiles.InspectAsync(target.DataDirectory);
+        var state = await InspectFirmwareAsync();
         model.Report(state.FilesPresent ? $"Firmware {state.Version} files detected." : "Required firmware files are missing or invalid.");
     }
+
+    private Task<FirmwareState> InspectFirmwareAsync() => FirmwareFiles.InspectAsync(installation?.DataDirectory
+        ?? throw new PlatformNotSupportedException("Bundled RPCS3 is currently implemented for Windows."));
 
     private Rpcs3Process Emulator => emulator ?? throw new PlatformNotSupportedException("Bundled RPCS3 is currently implemented for Windows.");
 

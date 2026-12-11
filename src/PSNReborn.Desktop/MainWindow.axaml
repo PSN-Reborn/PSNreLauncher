@@ -71,10 +71,12 @@
         <StackPanel IsVisible="{Binding IsSetup}" Spacing="24">
           <Border Classes="card"><StackPanel Spacing="16">
             <TextBlock Text="Welcome to PSN Reborn" Classes="section" />
-            <TextBlock Text="Choose game folder now, or continue and configure it later in Games." TextWrapping="Wrap" />
+            <TextBlock Text="Install firmware before finishing setup. You can add game folders now or later in Games." TextWrapping="Wrap" />
             <WrapPanel>
               <Button Content="Choose game folder" Click="AddFolder" IsEnabled="{Binding CanScan}" Margin="0,0,12,12" />
-              <Button Content="Continue" Classes="tonal" Click="CompleteSetup" Margin="0,0,12,12" />
+              <Button Content="Firmware installation" Classes="tonal" Click="ShowFirmware" Margin="0,0,12,12" />
+              <Button Content="Finish setup" Click="CompleteSetup" IsVisible="{Binding IsWindowsBundle}" Margin="0,0,12,12" />
+              <Button Content="Set up later" Classes="tonal" Click="ShowHome" Margin="0,0,12,12" />
             </WrapPanel>
           </StackPanel></Border>
         </StackPanel>
