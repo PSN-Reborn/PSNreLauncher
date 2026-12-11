@@ -4,9 +4,17 @@ param(
     [Parameter(Mandatory)][string]$DiagnosticsDirectory
 )
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $element = [Windows.Automation.AutomationElement]
 $type = [Windows.Automation.ControlType]
+Add-Type -Namespace PsnSmoke -Name FirmwareInput -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+public static extern bool SetForegroundWindow(System.IntPtr window);
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+public static extern bool SetCursorPos(int x, int y);
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+public static extern void mouse_event(uint flags, uint x, uint y, uint data, System.UIntPtr extra);
+'@
 
 function Find-Rpcs3Control($root, [string]$name, $controlType, [int]$seconds = 30) {
     $conditions = [Windows.Automation.Condition[]]@(
@@ -29,6 +37,16 @@ function Invoke-Control($control) {
     $control.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 
+function Click-Rpcs3Control($control) {
+    $point = $control.GetClickablePoint()
+    if (![PsnSmoke.FirmwareInput]::SetCursorPos([int]$point.X, [int]$point.Y)) {
+        throw "Could not point to RPCS3 control: $($control.Current.Name)"
+    }
+    [PsnSmoke.FirmwareInput]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+    [PsnSmoke.FirmwareInput]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+}
+
+$null = New-Item -ItemType Directory -Force (Join-Path $EmulatorDirectory 'log')
 $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $EmulatorDirectory 'rpcs3.exe'))
 $start.WorkingDirectory = $EmulatorDirectory
 $start.UseShellExecute = $false
@@ -38,11 +56,10 @@ try {
     $desktop = $element::RootElement
     $welcome = Find-Rpcs3Control $desktop 'Welcome to RPCS3' $type::Window
     $agreement = Find-Rpcs3Control $welcome 'I have read the Quickstart guide' $type::CheckBox
-    # RPCS3 enables Continue on Qt's clicked signal. UIA Toggle changes the
-    # check state without sending that signal, so use normal keyboard input.
-    $agreement.SetFocus()
-    [Windows.Forms.SendKeys]::SendWait(' ')
-    Invoke-Control (Find-Rpcs3Control $welcome 'Continue' $type::Button)
+    $null = [PsnSmoke.FirmwareInput]::SetForegroundWindow([IntPtr]$welcome.Current.NativeWindowHandle)
+    # Qt enables Continue on the clicked signal, which UIA Toggle does not emit.
+    Click-Rpcs3Control $agreement
+    Click-Rpcs3Control (Find-Rpcs3Control $welcome 'Continue' $type::Button)
 
     $fileMenu = Find-Rpcs3Control $desktop 'File' $type::MenuItem 60
     $pattern = $null
@@ -51,17 +68,17 @@ try {
     } else {
         Invoke-Control $fileMenu
     }
-    Invoke-Control (Find-Rpcs3Control $desktop 'Install Firmware' $type::MenuItem)
+    Click-Rpcs3Control (Find-Rpcs3Control $desktop 'Install Firmware' $type::MenuItem)
 
     $picker = Find-Rpcs3Control $desktop 'Select PS3UPDAT.PUP To Install' $type::Window
     $fileName = $picker.FindFirst([Windows.Automation.TreeScope]::Descendants,
         [Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, '1148'))
     if (!$fileName) { throw 'Firmware picker file name field not found.' }
     $fileName.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($Pup)
-    Invoke-Control (Find-Rpcs3Control $picker 'Open' $type::Button)
+    Click-Rpcs3Control (Find-Rpcs3Control $picker 'Open' $type::Button)
 
     $success = Find-Rpcs3Control $desktop 'Success!' $type::Window 180
-    Invoke-Control (Find-Rpcs3Control $success 'OK' $type::Button)
+    Click-Rpcs3Control (Find-Rpcs3Control $success 'OK' $type::Button)
     $process.Refresh()
     if (!$process.CloseMainWindow() -or !$process.WaitForExit(60000)) { throw 'RPCS3 GUI did not close normally.' }
     if ($process.ExitCode -ne 0) { throw "RPCS3 GUI exited with code $($process.ExitCode)." }
