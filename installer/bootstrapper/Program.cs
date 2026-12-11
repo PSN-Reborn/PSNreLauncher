@@ -216,6 +216,19 @@ internal static partial class Program
             }
             File.WriteAllText(Path.Combine(staging, ManifestName),
                 JsonSerializer.Serialize(new Installation(target, next, previous.Shortcuts)));
+#if AVALONIA_INSTALLER
+            var legacyLauncher = Path.Combine(target, "psn_reborn.exe");
+            var nextLauncher = Path.Combine(target, LauncherName);
+            var legacyShortcuts = new List<string>();
+            foreach (var shortcut in previous.Shortcuts)
+            {
+                if (shortcut != ShortcutPath(Environment.SpecialFolder.DesktopDirectory) &&
+                    shortcut != ShortcutPath(Environment.SpecialFolder.Programs))
+                    throw new IOException("Unexpected shortcut in installation manifest.");
+                if (File.Exists(legacyLauncher) && WindowsShortcut.PointsTo(shortcut, legacyLauncher))
+                    legacyShortcuts.Add(shortcut);
+            }
+#endif
             Directory.CreateDirectory(backup);
             foreach (var relative in affected)
             {
@@ -235,14 +248,8 @@ internal static partial class Program
                 Progress("Applying update", added.Count, next.Length + 1);
             }
 #if AVALONIA_INSTALLER
-            var legacyLauncher = Path.Combine(target, "psn_reborn.exe");
-            var nextLauncher = Path.Combine(target, LauncherName);
-            foreach (var shortcut in previous.Shortcuts)
+            foreach (var shortcut in legacyShortcuts)
             {
-                if (shortcut != ShortcutPath(Environment.SpecialFolder.DesktopDirectory) &&
-                    shortcut != ShortcutPath(Environment.SpecialFolder.Programs))
-                    throw new IOException("Unexpected shortcut in installation manifest.");
-                if (!WindowsShortcut.PointsTo(shortcut, legacyLauncher)) continue;
                 var saved = Path.Combine(backup, Guid.NewGuid().ToString("N") + ".lnk");
                 File.Copy(shortcut, saved);
                 var replacement = shortcut + "." + Guid.NewGuid().ToString("N") + ".lnk";

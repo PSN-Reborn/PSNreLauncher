@@ -14,7 +14,7 @@ internal static class WindowsShortcut
         {
             ((IPersistFile)instance).Load(path, 0);
             var target = new StringBuilder(32768);
-            ((IShellLinkW)instance).GetPath(target, target.Capacity, IntPtr.Zero, 4);
+            ((IShellLinkW)instance).GetPath(target, target.Capacity, IntPtr.Zero, 0);
             return string.Equals(target.ToString(), executable, StringComparison.OrdinalIgnoreCase);
         }
         finally
