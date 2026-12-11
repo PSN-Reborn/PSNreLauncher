@@ -2,8 +2,8 @@
         xmlns:vm="using:PSNReborn.Desktop" xmlns:library="using:PSNReborn.Core.Library" xmlns:downloads="using:PSNReborn.Core.Downloads"
         x:Class="PSNReborn.Desktop.MainWindow" x:DataType="vm:MainViewModel"
         Title="PSN Reborn" Width="1120" Height="760" MinWidth="620" MinHeight="480">
-  <Grid ColumnDefinitions="Auto,*">
-    <StackPanel Margin="16" Spacing="12">
+  <Grid x:Name="ShellLayout" ColumnDefinitions="Auto,*" RowDefinitions="Auto,*">
+    <StackPanel x:Name="NavigationRail" Grid.RowSpan="2" Margin="16" Spacing="8" VerticalAlignment="Center">
       <Image Source="avares://PSNReborn.Desktop/Assets/psn_reborn_logo.png" Width="48" Height="48" Margin="0,0,0,24" />
       <Button Classes="tonal" Content="Home" Click="ShowHome" />
       <Button Classes="tonal" Content="Games" Click="ShowGames" />
@@ -13,7 +13,16 @@
       <Button Classes="tonal" Content="Settings" Click="ShowSettings" />
       <Button Classes="tonal" Content="About" Click="ShowAbout" />
     </StackPanel>
-    <ScrollViewer Grid.Column="1">
+    <WrapPanel x:Name="CompactNavigation" Grid.ColumnSpan="2" IsVisible="False" Margin="8" ItemSpacing="6" LineSpacing="6">
+      <Button Classes="tonal" Content="Home" Click="ShowHome" />
+      <Button Classes="tonal" Content="Games" Click="ShowGames" />
+      <Button Classes="tonal" Content="Firmware" Click="ShowFirmware" />
+      <Button Classes="tonal" Content="Downloads" Click="ShowDownloads" />
+      <Button Classes="tonal" Content="Setup" Click="ShowSetup" />
+      <Button Classes="tonal" Content="Settings" Click="ShowSettings" />
+      <Button Classes="tonal" Content="About" Click="ShowAbout" />
+    </WrapPanel>
+    <ScrollViewer x:Name="PageContent" Grid.Column="1" Grid.Row="1">
       <StackPanel Margin="{StaticResource PagePadding}" Spacing="24">
         <TextBlock Text="{Binding Page}" Classes="title" />
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" />
