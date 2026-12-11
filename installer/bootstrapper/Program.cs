@@ -39,7 +39,7 @@ internal static class Program
         }
         catch (Exception error)
         {
-            Console.Error.WriteLine(error.Message);
+            Console.Error.WriteLine(error);
             if (args.Length == 0 || args[0] == "--uninstall")
                 MessageBox(IntPtr.Zero, error.Message, "PSN Reborn Setup", 0x10);
             return 1;
