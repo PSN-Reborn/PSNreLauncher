@@ -48,3 +48,27 @@ jobs:
           name: rewrite-tests-${{ runner.os }}
           path: TestResults
           if-no-files-found: warn
+  package-windows:
+    needs: verify
+    if: github.event_name != 'pull_request'
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Publish C# launcher
+        run: dotnet publish src/PSNReborn.Desktop/PSNReborn.Desktop.csproj -c Release -r win-x64 --self-contained true -o $env:RUNNER_TEMP\launcher
+      - name: Download pinned official RPCS3
+        run: ./scripts/download_rpcs3.ps1 -OutputDirectory $env:RUNNER_TEMP\rpcs3
+      - name: Build portable ZIP
+        run: ./scripts/package_windows.ps1 -LauncherBuild $env:RUNNER_TEMP\launcher -Rpcs3Payload $env:RUNNER_TEMP\rpcs3\payload -OutputDirectory dist
+      - name: Verify C# portable ZIP
+        run: ./scripts/verify_csharp_package.ps1 -PackageDirectory dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PSN-Reborn-CSharp-Windows-x64
+          path: |
+            dist/PSN-Reborn-Windows-x64.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
