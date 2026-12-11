@@ -42,8 +42,8 @@ try {
         throw "Installed firmware verification failed. RPCS3 exit code: $($process.ExitCode)."
     }
     if ($process.ExitCode -ne 0) {
-        "RPCS3 reported teardown code $($process.ExitCode) after firmware files were installed and verified." |
-            Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        Copy-Item $version "$diagnostics/installed-version.txt"
+        throw "RPCS3 exited with code $($process.ExitCode) after firmware file validation. Installation is not considered successful."
     }
     Copy-Item $version "$diagnostics/installed-version.txt"
     'Official Sony PUP installed and RPCS3 firmware files verified.' | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append

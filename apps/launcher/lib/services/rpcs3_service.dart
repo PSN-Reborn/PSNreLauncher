@@ -168,7 +168,7 @@ class Rpcs3Service {
             'Install the current Vulkan runtime or GPU driver and Microsoft '
             'Visual C++ x64 Redistributable, then retry.');
       }
-      if (!await hasFirmware()) {
+      if (code != 0 || !await hasFirmware()) {
         throw StateError(
           'Firmware installation could not be verified. '
           'RPCS3 exit code: $code. '

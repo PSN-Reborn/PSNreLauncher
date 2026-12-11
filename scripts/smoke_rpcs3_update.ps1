@@ -15,7 +15,7 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'Test archive creation failed.' }
   $digest = (Get-FileHash $archive -Algorithm SHA256).Hash
   $result = & "$PSScriptRoot/apply_rpcs3_update.ps1" -Archive $archive -ExpectedSha256 $digest -EmulatorDirectory $install
-  if ($LASTEXITCODE -ne 0 -or $result -notmatch 'user data preserved') { throw 'Updater smoke process failed.' }
+  if ($LASTEXITCODE -ne 0 -or !(($result -join "`n") -match 'user data preserved')) { throw 'Updater smoke process failed.' }
   if ((Get-Content "$install/rpcs3.exe") -ne 'new binary') { throw 'New executable missing.' }
   if ((Get-Content "$install/dev_hdd0/home/00000001/exdata/license.rap") -ne 'user license') { throw 'User data lost.' }
   $before = Get-Content "$install/rpcs3.exe"
