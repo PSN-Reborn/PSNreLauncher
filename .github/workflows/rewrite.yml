@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: rewrite-${{ github.ref }}
+  group: rewrite-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   verify:
@@ -48,33 +48,32 @@ jobs:
           name: rewrite-tests-${{ runner.os }}
           path: TestResults
           if-no-files-found: warn
-  package-windows:
-    needs: verify
-    if: github.event_name != 'pull_request'
-    runs-on: windows-2022
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
       - name: Publish C# launcher
+        if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: dotnet publish src/PSNReborn.Desktop/PSNReborn.Desktop.csproj -c Release -r win-x64 --self-contained true -o $env:RUNNER_TEMP\launcher
       - name: Download pinned official RPCS3
+        if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: >-
           ./scripts/download_rpcs3.ps1 -OutputDirectory $env:RUNNER_TEMP\rpcs3
           -Tag build-33afa21ffc9df88724b54fe610661dff569353ef
           -ExpectedSha256 5D92183594E983C454C296B87EE41FDADFC7C714A9A7D9F5B7DA87D9295A497C
       - name: Build portable ZIP
+        if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: ./scripts/package_windows.ps1 -LauncherBuild $env:RUNNER_TEMP\launcher -Rpcs3Payload $env:RUNNER_TEMP\rpcs3\payload -OutputDirectory dist
       - name: Verify C# portable ZIP
+        if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: ./scripts/verify_csharp_package.ps1 -PackageDirectory dist
       - name: Build C# setup bootstrapper
+        if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: ./scripts/build_installer.ps1 -PackageDirectory dist -AvaloniaInstaller
       - name: Smoke test install, upgrade, rollback and uninstall
+        if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: ./scripts/smoke_installer.ps1 -PackageDirectory dist -LauncherName PSNReborn.Desktop.exe
       - name: Verify portable ZIP and Setup.exe
+        if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: ./scripts/verify_csharp_package.ps1 -PackageDirectory dist -RequireSetup
       - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows' && github.event_name != 'pull_request'
         with:
           name: PSN-Reborn-CSharp-Windows-x64
           path: |
