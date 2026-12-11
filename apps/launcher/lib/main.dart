@@ -327,7 +327,9 @@ class _Rpcs3UpdateCardState extends ConsumerState<_Rpcs3UpdateCard> {
       if (mounted) {
         setState(() {
           release = found;
-          message = found == null ? 'RPCS3 is up to date.' : 'Available: ${found.version}';
+          message = found == null
+              ? 'RPCS3 is up to date.'
+              : 'Available: ${found.version}';
         });
       }
     } catch (error) {
@@ -344,11 +346,13 @@ class _Rpcs3UpdateCardState extends ConsumerState<_Rpcs3UpdateCard> {
     final queue = ref.read(downloadQueueProvider);
     setState(() {
       busy = true;
-      message = 'Downloading RPCS3. Progress and cancellation are in Downloads.';
+      message =
+          'Downloading RPCS3. Progress and cancellation are in Downloads.';
     });
     try {
       final support = await getApplicationSupportDirectory();
-      final archive = File('${support.path}/updates/${DateTime.now().microsecondsSinceEpoch}/${info.assetUrl.pathSegments.last}');
+      final archive = File(
+          '${support.path}/updates/${DateTime.now().microsecondsSinceEpoch}/${info.assetUrl.pathSegments.last}');
       final task = queue.enqueue(info.assetUrl, archive);
       await task.finished;
       if (task.state != DownloadState.completed) {
@@ -362,7 +366,11 @@ class _Rpcs3UpdateCardState extends ConsumerState<_Rpcs3UpdateCard> {
             version: info.version,
           ));
       ref.invalidate(statusProvider);
-      if (mounted) setState(() { message = output; release = null; });
+      if (mounted)
+        setState(() {
+          message = output;
+          release = null;
+        });
     } catch (error) {
       if (mounted) setState(() => message = '$error');
     } finally {
@@ -374,12 +382,18 @@ class _Rpcs3UpdateCardState extends ConsumerState<_Rpcs3UpdateCard> {
   Widget build(BuildContext context) => ExpressiveCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('RPCS3 updates', style: Theme.of(context).textTheme.titleLarge),
-          const Text('Close RPCS3 before updating. Original installation is retained as a backup. Requires 7-Zip on PATH.'),
+          const Text(
+              'Close RPCS3 before updating. Original installation is retained as a backup. Requires 7-Zip on PATH.'),
           if (busy) const LinearProgressIndicator(),
           if (message != null) SelectableText(message!),
           Wrap(spacing: 12, children: [
-            FilledButton.tonal(onPressed: busy ? null : check, child: const Text('Check RPCS3 updates')),
-            if (release != null) FilledButton(onPressed: busy ? null : apply, child: const Text('Download & apply RPCS3')),
+            FilledButton.tonal(
+                onPressed: busy ? null : check,
+                child: const Text('Check RPCS3 updates')),
+            if (release != null)
+              FilledButton(
+                  onPressed: busy ? null : apply,
+                  child: const Text('Download & apply RPCS3')),
           ]),
         ]),
       );

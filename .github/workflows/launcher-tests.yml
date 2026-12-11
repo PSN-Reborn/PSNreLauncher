@@ -1,0 +1,24 @@
+name: Launcher focused verification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  onboarding:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: choco install unzip -y --no-progress
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+      - working-directory: apps/launcher
+        shell: pwsh
+        run: |
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency validation failed.' }
+          flutter test --timeout 45s test/onboarding_test.dart test/rpcs3_update_assets_test.dart
+          if ($LASTEXITCODE -ne 0) { throw 'Focused launcher verification failed.' }

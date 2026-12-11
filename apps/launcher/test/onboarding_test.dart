@@ -17,7 +17,7 @@ class InstalledFirmwareService extends Rpcs3Service {
 void main() {
   testWidgets('detected firmware enables setup completion', (tester) async {
     final queue = DownloadQueue();
-    addTearDown(queue.dispose);
+    addTearDown(() => tester.runAsync(queue.dispose));
     var completed = false;
     await tester.pumpWidget(MaterialApp(
       home: FirmwarePage(
@@ -40,7 +40,7 @@ void main() {
   testWidgets('setup requires detected firmware and permits explicit deferral',
       (tester) async {
     final queue = DownloadQueue();
-    addTearDown(queue.dispose);
+    addTearDown(() => tester.runAsync(queue.dispose));
     var completed = false;
     var deferred = false;
     await tester.pumpWidget(MaterialApp(

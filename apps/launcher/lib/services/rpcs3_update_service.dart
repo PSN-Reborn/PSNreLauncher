@@ -29,24 +29,27 @@ class Rpcs3UpdateService {
     await verifyArchive(archive, digest);
     final temp = await Directory.systemTemp.createTemp('psn-rpcs3-update-');
     try {
-      for (final name in ['apply_rpcs3_update.ps1', 'write_rpcs3_manifest.ps1']) {
+      for (final name in [
+        'apply_rpcs3_update.ps1',
+        'write_rpcs3_manifest.ps1'
+      ]) {
         final script = await rootBundle.loadString('assets/$name');
         await File('${temp.path}/$name').writeAsString(script);
       }
       final result = await Process.run('powershell.exe', [
-      '-NoProfile',
-      '-NonInteractive',
-      '-ExecutionPolicy',
-      'Bypass',
-      '-File',
-      '${temp.path}/apply_rpcs3_update.ps1',
-      '-Archive',
-      archive.absolute.path,
-      '-ExpectedSha256',
-      digest,
-      '-EmulatorDirectory',
-      emulator.absolute.path,
-    ]);
+        '-NoProfile',
+        '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        '${temp.path}/apply_rpcs3_update.ps1',
+        '-Archive',
+        archive.absolute.path,
+        '-ExpectedSha256',
+        digest,
+        '-EmulatorDirectory',
+        emulator.absolute.path,
+      ]);
       if (result.exitCode != 0) {
         throw StateError('RPCS3 update failed: ${result.stderr}');
       }
