@@ -31,10 +31,11 @@ jobs:
         run: |
           $dump = "$env:RUNNER_TEMP/firmware-root-cause/dumps"
           New-Item -ItemType Directory -Force $dump | Out-Null
-          New-Item -Path 'HKCU:\Software\Microsoft\Windows\Windows Error Reporting\LocalDumps\rpcs3.exe' -Force | Out-Null
-          New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\Windows Error Reporting\LocalDumps\rpcs3.exe' -Name DumpFolder -PropertyType ExpandString -Value $dump -Force | Out-Null
-          New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\Windows Error Reporting\LocalDumps\rpcs3.exe' -Name DumpType -PropertyType DWord -Value 2 -Force | Out-Null
-          New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\Windows Error Reporting\LocalDumps\rpcs3.exe' -Name DumpCount -PropertyType DWord -Value 10 -Force | Out-Null
+          $key = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\rpcs3.exe'
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name DumpFolder -PropertyType ExpandString -Value $dump -Force | Out-Null
+          New-ItemProperty -Path $key -Name DumpType -PropertyType DWord -Value 1 -Force | Out-Null
+          New-ItemProperty -Path $key -Name DumpCount -PropertyType DWord -Value 10 -Force | Out-Null
       - run: choco install unzip -y --no-progress
       - name: Install Flutter
         uses: subosito/flutter-action@v2
@@ -76,19 +77,41 @@ jobs:
           Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-30)} -ErrorAction SilentlyContinue |
             Where-Object { $_.Message -match 'rpcs3|0xc0000409' } |
             Format-List TimeCreated,ProviderName,Id,Message | Out-File "$report/windows-events.txt"
+      - name: Analyze native crash dumps on runner
+        if: always()
+        shell: pwsh
+        run: |
+          $root = "$env:RUNNER_TEMP/firmware-root-cause"
+          $report = "$root/report/native-crashes"
+          New-Item -ItemType Directory -Force $report | Out-Null
+          $dumps = @(Get-ChildItem "$root/dumps" -Filter '*.dmp' -ErrorAction SilentlyContinue)
+          if ($dumps.Count -eq 0) {
+            'WER produced no dump. Native crash stack remains unavailable.' | Set-Content "$report/unavailable.txt"
+            exit 0
+          }
+          choco install windbg -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'Debugger installation failed; retain failure evidence.' }
+          $cdb = Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits" -Filter cdb.exe -Recurse |
+            Where-Object FullName -match '\\x64\\' | Select-Object -First 1
+          if (!$cdb) { throw 'x64 cdb not found.' }
+          foreach ($dump in $dumps) {
+            $log = Join-Path $report ($dump.BaseName + '.txt')
+            & $cdb.FullName -z $dump.FullName -logo $log -c '.symfix; .reload; !analyze -v; .ecxr; k; lm; q'
+            if ($LASTEXITCODE -ne 0) { throw "Crash dump analysis failed: $($dump.Name)" }
+          }
       - name: Upload root-cause diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: firmware-root-cause
           path: ${{ runner.temp }}/firmware-root-cause/report
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
-      - name: Upload native crash dumps
+      - name: Record native dump inventory
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: firmware-native-dumps
-          path: ${{ runner.temp }}/firmware-root-cause/dumps/*.dmp
-          if-no-files-found: warn
-          retention-days: 14
+        shell: pwsh
+        run: |
+          # Dumps may contain firmware bytes. Keep them on runner for analysis;
+          # only textual diagnostics belong in published artifacts.
+          Get-ChildItem "$env:RUNNER_TEMP/firmware-root-cause/dumps" -Filter '*.dmp' |
+            Select-Object Name,Length | Format-Table | Out-String | Add-Content $env:GITHUB_STEP_SUMMARY
