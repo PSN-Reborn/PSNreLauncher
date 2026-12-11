@@ -22,7 +22,7 @@ Both branches pushed; main and published releases unchanged.
 | RPCS3 updates | SHA-256, ownership manifest, safe archive listing, staged directory swap, preserved user files, rollback | C# transaction and fault-injection regression coverage |
 | Launcher updates | GitHub metadata/digest, installer handoff after process exit; portable manual replacement | Tested handoff and verified replacement payload |
 | Installer | C# bootstrapper + Flutter wizard; registry/shortcuts; hash-owned uninstall; personal files retained | Avalonia wizard, self-contained payload, repair/upgrade/uninstall tests |
-| Backend | No launcher integration | Real PSNserver OpenAPI only; optional offline operation |
+| Backend | PSNserver client core added; no sign-in UI | Real PSNserver OpenAPI only; optional offline operation |
 
 Source references: `apps/launcher/lib`, `apps/installer/lib/main.dart`,
 `packages/shared_ui/lib/shared_ui.dart`, `installer/bootstrapper`,
@@ -67,7 +67,7 @@ Source references: `apps/launcher/lib`, `apps/installer/lib/main.dart`,
 - [x] Port transactional updater with rollback tests.
 - [x] Port library and navigation/onboarding.
 - [ ] Recreate and visually verify Material 3 themes and screens.
-- [ ] Implement documented backend integration and secure credentials.
+- [ ] Complete documented backend UI, secure credential storage and session refresh.
 - [x] Verify custom installer, upgrades, uninstall and portable ZIP.
 - [ ] Verify full bundled official RPCS3 and licenses.
 - [ ] Remove Flutter only after parity; verify no distribution dependency remains.

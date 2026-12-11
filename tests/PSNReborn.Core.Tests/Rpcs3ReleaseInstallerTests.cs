@@ -13,7 +13,8 @@ public sealed class Rpcs3ReleaseInstallerTests
     {
         var archiveRoot = Environment.GetEnvironmentVariable("PSN_RPC3_ARCHIVE_ROOT");
 
-        var root = Path.Combine(Path.GetTempPath(), "PSN RPCS3 更新 " + Guid.NewGuid().ToString("N"));
+        var parent = OperatingSystem.IsMacOS() ? AppContext.BaseDirectory : Path.GetTempPath();
+        var root = Path.Combine(parent, "PSN RPCS3 更新 " + Guid.NewGuid().ToString("N"));
         var installed = Path.Combine(root, "rpcs3");
         try
         {

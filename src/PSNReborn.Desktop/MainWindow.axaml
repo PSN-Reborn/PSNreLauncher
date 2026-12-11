@@ -110,6 +110,20 @@
           </StackPanel></Border>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsSettings}" Spacing="24">
+          <Border Classes="card"><StackPanel x:Name="AccountControls" Spacing="12">
+            <TextBlock Text="PSN Reborn Server" Classes="section" />
+            <TextBlock Text="Optional account connection. Local games work offline." TextWrapping="Wrap" />
+            <TextBox x:Name="ServerAddress" Text="http://127.0.0.1:8080" PlaceholderText="PSNserver URL" />
+            <TextBox x:Name="AccountEmail" PlaceholderText="Email" />
+            <TextBox x:Name="AccountPassword" PlaceholderText="Password" PasswordChar="●" />
+            <WrapPanel>
+              <Button Content="Check connection" Classes="tonal" Click="CheckServer" Margin="0,0,12,8" />
+              <Button x:Name="SignInButton" Content="Sign in" Click="SignIn" Margin="0,0,12,8" />
+              <Button x:Name="ProfileButton" Content="Refresh profile" Classes="tonal" Click="RefreshProfile" IsVisible="False" Margin="0,0,12,8" />
+              <Button x:Name="SignOutButton" Content="Sign out" Click="SignOut" IsVisible="False" />
+            </WrapPanel>
+            <TextBlock x:Name="AccountStatus" TextWrapping="Wrap" />
+          </StackPanel></Border>
           <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="12">
             <TextBlock Text="Launcher updates" Classes="section" />
             <TextBlock x:Name="LauncherUpdateStatus" Text="Check GitHub Releases for a newer Windows version." TextWrapping="Wrap" />

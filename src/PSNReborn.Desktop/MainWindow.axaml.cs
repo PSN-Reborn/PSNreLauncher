@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using PSNReborn.Core.Backend;
 using PSNReborn.Core.Downloads;
 using PSNReborn.Core.Emulation;
 using PSNReborn.Core.Firmware;
@@ -24,6 +25,9 @@ public sealed partial class MainWindow : Window
     private readonly string supportDirectory;
     private readonly HttpClient downloadHttp = new(new HttpClientHandler { AllowAutoRedirect = false });
     private readonly HttpClient releaseHttp = new(new HttpClientHandler { AllowAutoRedirect = false });
+    private readonly HttpClient accountHttp = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+    { Timeout = TimeSpan.FromSeconds(15) };
+    private PsnServerClient? account;
     private readonly DownloadQueue downloads;
     private readonly DispatcherTimer downloadRefresh = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private Task? downloadHistoryLoad;
@@ -168,6 +172,7 @@ public sealed partial class MainWindow : Window
         });
         downloadHttp.Dispose();
         releaseHttp.Dispose();
+        accountHttp.Dispose();
         downloadsClosed = true;
         Dispatcher.UIThread.Post(() => Close());
     }
@@ -200,6 +205,71 @@ public sealed partial class MainWindow : Window
     }
 
     private string InstallationManifest => Path.Combine(AppContext.BaseDirectory, "installation.json");
+
+    private PsnServerClient ConnectServer()
+    {
+        if (!Uri.TryCreate(ServerAddress.Text?.Trim(), UriKind.Absolute, out var address))
+            throw new ArgumentException("Enter the PSNserver URL.");
+        return new PsnServerClient(accountHttp, address);
+    }
+
+    private async void CheckServer(object? sender, RoutedEventArgs args) => await RunAccountActionAsync(async () =>
+    {
+        var ready = await (account ?? ConnectServer()).IsReadyAsync();
+        AccountStatus.Text = ready ? "PSNserver is ready." : "PSNserver is not ready.";
+    });
+
+    private async void SignIn(object? sender, RoutedEventArgs args) => await RunAccountActionAsync(async () =>
+    {
+        var password = AccountPassword.Text ?? "";
+        AccountPassword.Text = null;
+        var email = AccountEmail.Text?.Trim() ?? "";
+        if (email.Length == 0 || password.Length == 0)
+            throw new ArgumentException("Enter email and password.");
+        var next = ConnectServer();
+        await next.LoginAsync(email, password, "psn-reborn-launcher");
+        account = next;
+        await ShowProfileAsync();
+    });
+
+    private async void RefreshProfile(object? sender, RoutedEventArgs args) => await RunAccountActionAsync(ShowProfileAsync);
+
+    private async Task ShowProfileAsync()
+    {
+        var profile = await (account ?? throw new InvalidOperationException("Sign in first.")).GetProfileAsync();
+        AccountStatus.Text = $"Signed in as {profile.GetProperty("display_name").GetString()} ({profile.GetProperty("online_id").GetString()}).";
+    }
+
+    private async void SignOut(object? sender, RoutedEventArgs args) => await RunAccountActionAsync(async () =>
+    {
+        if (account is not null)
+            await account.LogoutAsync();
+        account = null;
+        AccountStatus.Text = "Signed out.";
+    });
+
+    private async Task RunAccountActionAsync(Func<Task> action)
+    {
+        AccountControls.IsEnabled = false;
+        try
+        {
+            await action();
+        }
+        catch (Exception error)
+        {
+            AccountStatus.Text = error.Message;
+        }
+        finally
+        {
+            var signedIn = account?.IsSignedIn == true;
+            ServerAddress.IsReadOnly = signedIn;
+            AccountEmail.IsVisible = AccountPassword.IsVisible = SignInButton.IsVisible = !signedIn;
+            ProfileButton.IsVisible = SignOutButton.IsVisible = signedIn;
+            if (!signedIn)
+                account = null;
+            AccountControls.IsEnabled = true;
+        }
+    }
 
     private async void CheckRpcs3Update(object? sender, RoutedEventArgs args)
     {
