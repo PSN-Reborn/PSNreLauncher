@@ -8,6 +8,15 @@ version text.
 
 ## Current evidence
 
+HTTP run https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48820787975
+downloaded the official PUP and passed its header check. RPCS3 then exited with
+`-1073741515` (`0xC0000135`, missing DLL) before firmware installation.
+The runtime workflow now installs the signed Microsoft Visual C++ x64 runtime
+before starting RPCS3. A successful installation is still required; downloading
+the PUP alone does not verify the firmware workflow.
+
+## Earlier HTTPS failure
+
 Run https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48814005044 failed
 before RPCS3 installation. Downloading the Sony support page's PUP URL after
 upgrading its HTTP scheme to HTTPS produced:
