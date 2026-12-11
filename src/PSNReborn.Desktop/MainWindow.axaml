@@ -24,10 +24,16 @@
     </WrapPanel>
     <ScrollViewer x:Name="PageContent" Grid.Column="1" Grid.Row="1">
       <StackPanel Margin="{StaticResource PagePadding}" Spacing="24">
-        <TextBlock Text="{Binding Page}" Classes="title" />
+        <TextBlock Text="PSN Reborn" Classes="title" IsVisible="{Binding IsHome}" />
+        <TextBlock Text="{Binding Page}" Classes="title" IsVisible="{Binding !IsHome}" />
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" />
         <StackPanel IsVisible="{Binding IsHome}" Spacing="24">
           <TextBlock Text="Your PlayStation 3 experience starts here." Classes="section" TextWrapping="Wrap" />
+          <Border Classes="card" IsVisible="{Binding NeedsFirmware}"><StackPanel Spacing="12">
+            <TextBlock Text="Set up your PS3 firmware" Classes="section" />
+            <TextBlock Text="Download official firmware from Sony or install a PS3UPDAT.PUP you already have in RPCS3." TextWrapping="Wrap" />
+            <Button Content="Firmware setup" Click="ShowFirmware" HorizontalAlignment="Left" />
+          </StackPanel></Border>
           <Border Classes="card"><StackPanel Spacing="12">
             <TextBlock Text="Your library" Classes="section" />
             <TextBlock Text="Browse games from your saved folders. Original firmware, saves and games remain in their existing locations." TextWrapping="Wrap" />

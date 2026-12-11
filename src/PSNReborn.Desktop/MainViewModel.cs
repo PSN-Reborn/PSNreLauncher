@@ -17,6 +17,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string search = "";
     private bool scanning;
     private bool settingsLoaded;
+    private bool needsFirmware;
 
     public MainViewModel(SettingsStore store, params string[] bundledGameRoots)
     {
@@ -34,6 +35,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public bool IsSetup => page == "Setup";
     public bool SetupComplete => settings.SetupComplete;
     public bool IsWindowsBundle => OperatingSystem.IsWindows();
+    public bool NeedsFirmware => needsFirmware;
     public bool CanScan => settingsLoaded && !scanning;
     public string ThemeMode => settings.ThemeMode;
     public string ThemeDescription => $"Theme: {ThemeMode}";
@@ -77,6 +79,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
         message = text;
         Changed(nameof(Message));
         Changed(nameof(HasMessage));
+    }
+
+    public void SetFirmwarePresent(bool present)
+    {
+        needsFirmware = !present;
+        Changed(nameof(NeedsFirmware));
     }
 
     public async Task SetThemeAsync(string theme)

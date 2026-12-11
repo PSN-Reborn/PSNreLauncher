@@ -87,6 +87,8 @@ public sealed partial class MainWindow : Window
             model.Navigate("Setup");
         ApplyTheme();
         RestoreAccount();
+        if (installation is not null)
+            await ExecuteAsync(async () => { await InspectFirmwareAsync(); });
         await model.RefreshAsync();
     });
 
@@ -464,7 +466,10 @@ public sealed partial class MainWindow : Window
         if (model.IsFirmware)
             await ReportFirmwareFilesAsync();
         else
+        {
+            await InspectFirmwareAsync();
             model.Report("RPCS3 closed.");
+        }
     });
 
     private async void PlayGame(object? sender, RoutedEventArgs args) => await ExecuteAsync(async () =>
@@ -573,8 +578,13 @@ public sealed partial class MainWindow : Window
         model.Report(state.FilesPresent ? $"Firmware {state.Version} files detected." : "Required firmware files are missing or invalid.");
     }
 
-    private Task<FirmwareState> InspectFirmwareAsync() => FirmwareFiles.InspectAsync(installation?.DataDirectory
-        ?? throw new PlatformNotSupportedException("Bundled RPCS3 is currently implemented for Windows."));
+    private async Task<FirmwareState> InspectFirmwareAsync()
+    {
+        var state = await FirmwareFiles.InspectAsync(installation?.DataDirectory
+            ?? throw new PlatformNotSupportedException("Bundled RPCS3 is currently implemented for Windows."));
+        model.SetFirmwarePresent(state.FilesPresent);
+        return state;
+    }
 
     private Rpcs3Process Emulator => emulator ?? throw new PlatformNotSupportedException("Bundled RPCS3 is currently implemented for Windows.");
 
