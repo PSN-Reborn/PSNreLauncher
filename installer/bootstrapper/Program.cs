@@ -29,6 +29,11 @@ internal static class Program
                 Remove(args[1]);
                 return 0;
             }
+            if (args.Length == 2 && args[0] == "--upgrade")
+            {
+                Upgrade(args[1]);
+                return 0;
+            }
             if (args.Length == 2 && args[0] == "--verify-payload")
             {
                 ExtractResource("payload.zip", args[1]);
@@ -133,6 +138,82 @@ internal static class Program
         finally
         {
             if (Directory.Exists(staging)) Directory.Delete(staging, true);
+        }
+    }
+
+    private static void Upgrade(string destination)
+    {
+        var target = Path.GetFullPath(destination);
+        using var registration = Registry.CurrentUser.OpenSubKey(RegistryPath);
+        if (!string.Equals(registration?.GetValue("InstallLocation") as string, target, StringComparison.OrdinalIgnoreCase))
+            throw new IOException("Upgrade requires a registered installation at this location.");
+        var manifest = Path.Combine(target, ManifestName);
+        var previous = JsonSerializer.Deserialize<Installation>(File.ReadAllText(manifest))
+            ?? throw new IOException("Installation manifest is invalid.");
+        if (!string.Equals(previous.Root, target, StringComparison.OrdinalIgnoreCase))
+            throw new IOException("Installation manifest does not match destination.");
+        var staging = Path.Combine(Path.GetDirectoryName(target)!, ".psn-upgrade-" + Guid.NewGuid().ToString("N"));
+        var backup = staging + "-backup";
+        var moved = new List<string>();
+        var added = new List<string>();
+        var restoreComplete = true;
+        try
+        {
+            ExtractResource("payload.zip", staging);
+            RequirePayload(staging);
+            File.Copy(Self, Path.Combine(staging, "Uninstall.exe"));
+            var next = Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories)
+                .Select(file => new InstalledFile(Path.GetRelativePath(staging, file).Replace('\\', '/'), Hash(file))).ToArray();
+            var owned = previous.Files.ToDictionary(file => file.Path, StringComparer.OrdinalIgnoreCase);
+            var affected = previous.Files.Select(file => file.Path).Concat(next.Select(file => file.Path))
+                .Append(ManifestName).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            // Validate every destination and conflict before touching the installation.
+            foreach (var relative in affected)
+            {
+                var path = SafePath(target, relative);
+                for (var current = path; current != null && current.Length >= target.Length; current = Path.GetDirectoryName(current))
+                    if (Path.Exists(current) && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                        throw new IOException("Upgrade refuses reparse points.");
+                if (Directory.Exists(path)) throw new IOException($"Directory conflicts with update file: {relative}");
+                if (!File.Exists(path) || relative == ManifestName) continue;
+                if (!owned.TryGetValue(relative, out var entry) || Hash(path) != entry.Sha256)
+                    throw new IOException($"Upgrade would overwrite a modified or personal file: {relative}");
+            }
+            File.WriteAllText(Path.Combine(staging, ManifestName),
+                JsonSerializer.Serialize(new Installation(target, next, previous.Shortcuts)));
+            Directory.CreateDirectory(backup);
+            foreach (var relative in affected)
+            {
+                var path = SafePath(target, relative);
+                if (!File.Exists(path)) continue;
+                var saved = SafePath(backup, relative);
+                Directory.CreateDirectory(Path.GetDirectoryName(saved)!);
+                File.Move(path, saved);
+                moved.Add(relative);
+            }
+            foreach (var relative in next.Select(file => file.Path).Append(ManifestName))
+            {
+                var path = SafePath(target, relative);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.Move(SafePath(staging, relative), path);
+                added.Add(relative);
+                Progress("Applying update", added.Count, next.Length + 1);
+            }
+        }
+        catch
+        {
+            restoreComplete = false;
+            foreach (var relative in added.AsEnumerable().Reverse()) File.Delete(SafePath(target, relative));
+            foreach (var relative in moved.AsEnumerable().Reverse())
+                File.Move(SafePath(backup, relative), SafePath(target, relative));
+            restoreComplete = true;
+            throw;
+        }
+        finally
+        {
+            if (Directory.Exists(staging)) Directory.Delete(staging, true);
+            // Retain backup if restoration itself fails, allowing manual recovery.
+            if (restoreComplete && Directory.Exists(backup)) Directory.Delete(backup, true);
         }
     }
 
