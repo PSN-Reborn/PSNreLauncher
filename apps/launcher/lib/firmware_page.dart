@@ -117,7 +117,8 @@ class _FirmwarePageState extends State<FirmwarePage> {
       });
 
   Future<void> install(File pup) async {
-    setState(() => message = 'Installing firmware. Progress is indeterminate.');
+    setState(() => message =
+        'Installing firmware in background. You can keep using PSN Reborn.');
     await widget.rpcs3.installFirmware(pup);
     widget.onInstalled();
     await checkFirmware();

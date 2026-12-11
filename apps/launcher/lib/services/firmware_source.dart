@@ -44,8 +44,7 @@ class FirmwareSource {
 
   static bool isOfficialFirmwareUri(Uri uri) =>
       uri.scheme == 'http' &&
-      RegExp(r'^dus\d{2}\.ps3\.update\.playstation\.net$')
-          .hasMatch(uri.host) &&
+      RegExp(r'^dus\d{2}\.ps3\.update\.playstation\.net$').hasMatch(uri.host) &&
       uri.path.startsWith('/update/ps3/image/') &&
       uri.path.endsWith('/PS3UPDAT.PUP') &&
       uri.userInfo.isEmpty &&

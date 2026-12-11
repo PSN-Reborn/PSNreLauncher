@@ -127,17 +127,21 @@ class _ShellState extends ConsumerState<Shell> {
             onDestinationSelected: (index) =>
                 setState(() => selectedIndex = index),
             labelType: NavigationRailLabelType.all,
-            leading:
-                 Padding(padding: const EdgeInsets.all(16), child: Image.asset('assets/psn_reborn_logo.png', width: 48, height: 48, semanticLabel: 'PSN Reborn')),
+            leading: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Image.asset('assets/psn_reborn_logo.png',
+                    width: 48, height: 48, semanticLabel: 'PSN Reborn')),
             destinations: const [
               NavigationRailDestination(
                   icon: Icon(Icons.home_rounded), label: Text('Home')),
               NavigationRailDestination(
-                  icon: Icon(Icons.sports_esports_rounded), label: Text('Games')),
+                  icon: Icon(Icons.sports_esports_rounded),
+                  label: Text('Games')),
               NavigationRailDestination(
                   icon: Icon(Icons.download_rounded), label: Text('Downloads')),
               NavigationRailDestination(
-                  icon: Icon(Icons.system_update_rounded), label: Text('Firmware')),
+                  icon: Icon(Icons.system_update_rounded),
+                  label: Text('Firmware')),
               NavigationRailDestination(
                   icon: Icon(Icons.settings_rounded), label: Text('Settings')),
             ],
@@ -391,31 +395,42 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 
   Future<void> importFile() async {
     final selected = await FilePicker.platform.pickFiles(
-      type: FileType.custom, allowedExtensions: ['pkg', 'iso', 'rap'],
+      type: FileType.custom,
+      allowedExtensions: ['pkg', 'iso', 'rap'],
     );
     final path = selected?.files.single.path;
     if (path == null || !mounted) return;
-    setState(() { importing = true; error = null; importMessage = 'Importing…'; });
+    setState(() {
+      importing = true;
+      error = null;
+      importMessage = 'Importing…';
+    });
     try {
       final file = File(path);
       final emulator = ref.read(rpcs3Provider);
       switch (path.split('.').last.toLowerCase()) {
         case 'pkg':
-          setState(() => importMessage = 'Complete installation in RPCS3, then close its window to refresh Games.');
+          setState(() => importMessage =
+              'Complete installation in RPCS3, then close its window to refresh Games.');
           await emulator.installPackage(file);
           importMessage = 'RPCS3 closed. Installed games refreshed below.';
         case 'rap':
           await emulator.importLicense(file);
           importMessage = 'License added for RPCS3 user 00000001.';
         case 'iso':
-          await IsoImportService().importDisc(file, Directory('${emulator.root.path}/games'));
+          await IsoImportService()
+              .importDisc(file, Directory('${emulator.root.path}/games'));
           importMessage = 'Disc imported. Games refreshed below.';
         default:
           throw const FormatException('Choose a PKG, ISO or RAP file.');
       }
       if (mounted) await refresh();
     } catch (failure) {
-      if (mounted) setState(() { error = '$failure'; importMessage = null; });
+      if (mounted)
+        setState(() {
+          error = '$failure';
+          importMessage = null;
+        });
     } finally {
       if (mounted) setState(() => importing = false);
     }
@@ -440,11 +455,13 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           const SizedBox(width: 12),
           FilledButton.icon(
             onPressed: importing || playing || scanning ? null : importFile,
-            icon: const Icon(Icons.add_rounded), label: const Text('Add PKG / ISO / RAP'),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Add PKG / ISO / RAP'),
           ),
         ]),
         const SizedBox(height: 24),
-        const Text('Add a game folder, install a PKG, import a decrypted ISO, or add a RAP license.'),
+        const Text(
+            'Add a game folder, install a PKG, import a decrypted ISO, or add a RAP license.'),
         if (scanning || importing) const LinearProgressIndicator(),
         if (importMessage != null) SelectableText(importMessage!),
         if (error != null) SelectableText(error!),
@@ -461,7 +478,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                             leading: const Icon(Icons.sports_esports_rounded),
                             title: Text(game.title),
                             trailing: FilledButton(
-                              onPressed: playing || importing ? null : () => play(game),
+                              onPressed: playing || importing
+                                  ? null
+                                  : () => play(game),
                               child: const Text('Play'),
                             ),
                             subtitle:
@@ -518,13 +537,15 @@ class SettingsPage extends ConsumerWidget {
           child: ListTile(
             leading: const Icon(Icons.memory_rounded),
             title: const Text('RPCS3 settings'),
-            subtitle:
-                const Text('Open RPCS3, then choose Config for CPU, GPU, audio and controllers.'),
+            subtitle: const Text(
+                'Open RPCS3, then choose Config for CPU, GPU, audio and controllers.'),
             onTap: () async {
               try {
                 await ref.read(rpcs3Provider).launch();
               } catch (error) {
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+                if (context.mounted)
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text('$error')));
               }
             },
           ),

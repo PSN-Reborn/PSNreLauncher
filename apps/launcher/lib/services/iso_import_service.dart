@@ -3,7 +3,8 @@ import 'dart:io';
 
 class IsoImportService {
   Future<Directory> importDisc(File source, Directory library) async {
-    if (!Platform.isWindows) throw UnsupportedError('ISO import requires Windows.');
+    if (!Platform.isWindows)
+      throw UnsupportedError('ISO import requires Windows.');
     await library.create(recursive: true);
     final stage = await library.createTemp('disc-');
     try {
@@ -26,11 +27,19 @@ try {
   if ($image) { Dismount-DiskImage -ImagePath $env:PSN_ISO | Out-Null }
 }
 ''';
-      final encoded = base64Encode(script.codeUnits.expand((c) => [c & 255, c >> 8]).toList());
-      final result = await Process.run('powershell.exe',
-          ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded],
-          environment: {'PSN_ISO': source.absolute.path, 'PSN_STAGE': stage.absolute.path});
-      if (result.exitCode != 0) throw StateError('ISO import failed: ${result.stderr}');
+      final encoded = base64Encode(
+          script.codeUnits.expand((c) => [c & 255, c >> 8]).toList());
+      final result = await Process.run('powershell.exe', [
+        '-NoProfile',
+        '-NonInteractive',
+        '-EncodedCommand',
+        encoded
+      ], environment: {
+        'PSN_ISO': source.absolute.path,
+        'PSN_STAGE': stage.absolute.path
+      });
+      if (result.exitCode != 0)
+        throw StateError('ISO import failed: ${result.stderr}');
       return stage;
     } catch (_) {
       await stage.delete(recursive: true);
