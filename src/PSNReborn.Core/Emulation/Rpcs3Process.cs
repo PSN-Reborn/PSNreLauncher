@@ -12,6 +12,68 @@ public sealed class Rpcs3Process(Rpcs3Installation installation, string diagnost
 {
     private readonly SemaphoreSlim processGate = new(1, 1);
 
+    public Task<Rpcs3Exit> LaunchGameAsync(string directory, CancellationToken cancellationToken = default) =>
+        RunAsync([FindGameExecutable(directory)], cancellationToken);
+
+    public async Task<Rpcs3Exit> InstallPackageAsync(string path, CancellationToken cancellationToken = default)
+    {
+        path = Path.GetFullPath(path);
+        await using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
+        var magic = new byte[4];
+        if (source.Length < magic.Length)
+            throw new InvalidDataException("Truncated PS3 PKG package.");
+        await source.ReadExactlyAsync(magic, cancellationToken);
+        if (!magic.AsSpan().SequenceEqual("\u007fPKG"u8))
+            throw new InvalidDataException("Not a PS3 PKG package.");
+        return await RunAsync(["--installpkg", path], cancellationToken);
+    }
+
+    public async Task<string> ImportLicenseAsync(string path, CancellationToken cancellationToken = default)
+    {
+        var name = Path.GetFileNameWithoutExtension(path);
+        if (!string.Equals(Path.GetExtension(path), ".rap", StringComparison.OrdinalIgnoreCase) ||
+            name.Length == 0 || name.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not ('_' or '-')))
+            throw new InvalidDataException("Choose a RAP file with a valid license filename.");
+        await using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
+        if (source.Length != 16)
+            throw new InvalidDataException("RAP licenses must contain exactly 16 bytes.");
+        var license = new byte[16];
+        await source.ReadExactlyAsync(license, cancellationToken);
+
+        if (!await processGate.WaitAsync(0, cancellationToken))
+            throw new InvalidOperationException("Close RPCS3 before importing a license.");
+        try
+        {
+            installation.Validate();
+            var directory = Path.Combine(installation.DataDirectory, "dev_hdd0", "home", "00000001", "exdata");
+            Directory.CreateDirectory(directory);
+            var destination = Path.Combine(directory, name + ".rap");
+            var temporary = Path.Combine(directory, Guid.NewGuid().ToString("N") + ".tmp");
+            try
+            {
+                await File.WriteAllBytesAsync(temporary, license, cancellationToken);
+                File.Move(temporary, destination, overwrite: false);
+                return destination;
+            }
+            finally
+            {
+                File.Delete(temporary);
+            }
+        }
+        finally
+        {
+            processGate.Release();
+        }
+    }
+
+    private static string FindGameExecutable(string directory)
+    {
+        var executable = Path.GetFullPath(Path.Combine(directory, "USRDIR", "EBOOT.BIN"));
+        if (!File.Exists(executable))
+            throw new FileNotFoundException("Game executable is missing. Refresh your library to update it.", executable);
+        return executable;
+    }
+
     public async Task<Rpcs3Exit> RunAsync(IEnumerable<string> arguments, CancellationToken cancellationToken = default)
     {
         if (!await processGate.WaitAsync(0, cancellationToken))

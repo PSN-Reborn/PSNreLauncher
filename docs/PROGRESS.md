@@ -102,6 +102,13 @@ responsive navigation, focus treatments and remaining controls/screens need work
 Brand asset remains linked to original file until safe final cleanup.
 No desktop build, screenshots or runtime verification claimed yet.
 
+RPCS3 core now supports strict package validation, RAP validation and atomic
+license copy, plus game executable launching through explicit process paths.
+Download core streams to unique temporary files, reports measured progress,
+hashes while writing, verifies trusted SHA-256, and atomically moves completion.
+All reject invalid input before launching or modifying user data. Real RPCS3
+process and HTTP integration remain hosted-only acceptance work.
+
 Core verification: run `48840801038` at `326c3f8` passed Windows and Ubuntu
 jobs for settings and library. macOS was queued when superseded by desktop push.
 Desktop commit `0d0b65c` is in hosted run `48841275806`; result pending.

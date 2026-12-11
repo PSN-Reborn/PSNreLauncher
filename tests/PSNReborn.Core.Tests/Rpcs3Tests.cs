@@ -22,6 +22,33 @@ public sealed class Rpcs3Tests
         Assert.Throws<FileNotFoundException>(installation.Validate);
     }
 
+    [Fact]
+    public async Task InvalidPackageIsRejectedBeforeProcessLaunch()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        Directory.CreateDirectory(Path.Combine(root, "rpcs3"));
+        var executable = Path.Combine(root, "rpcs3", "rpcs3.exe");
+        await File.WriteAllBytesAsync(executable, [0]);
+        var package = Path.Combine(root, "bad.pkg");
+        await File.WriteAllBytesAsync(package, [1, 2, 3, 4]);
+        var process = new Rpcs3Process(Rpcs3Installation.WindowsBundle(root), Path.Combine(root, "logs"));
+        await Assert.ThrowsAsync<InvalidDataException>(() => process.InstallPackageAsync(package));
+        Directory.Delete(root, true);
+    }
+
+    [Fact]
+    public async Task InvalidLicenseIsRejectedBeforeCopy()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        Directory.CreateDirectory(Path.Combine(root, "rpcs3"));
+        await File.WriteAllBytesAsync(Path.Combine(root, "rpcs3", "rpcs3.exe"), [0]);
+        var license = Path.Combine(root, "bad.rap");
+        await File.WriteAllBytesAsync(license, [1]);
+        var process = new Rpcs3Process(Rpcs3Installation.WindowsBundle(root), Path.Combine(root, "logs"));
+        await Assert.ThrowsAsync<InvalidDataException>(() => process.ImportLicenseAsync(license));
+        Directory.Delete(root, true);
+    }
+
     [Theory]
     [InlineData(0, true)]
     [InlineData(-1073740791, false)]
