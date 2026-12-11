@@ -117,6 +117,10 @@ format/build/tests including Avalonia desktop compilation. Windows and macOS
 were still running when inspected. This does not establish visual or packaged
 runtime acceptance.
 
+Ubuntu log confirms 14 passed, 0 failed, 0 skipped. One Avalonia warning
+`AVLN5001` identified obsolete `TextBox.Watermark`; changed to the recommended
+`PlaceholderText`. This correction requires the next hosted build.
+
 Next process-lifecycle port: explicit installation paths, one owned process at
 a time, argument-list launching, concurrent stdout/stderr streaming to files,
 strict exit result, no arbitrary termination. Not yet connected to desktop or

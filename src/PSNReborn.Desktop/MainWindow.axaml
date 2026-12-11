@@ -23,7 +23,7 @@
         </StackPanel>
         <StackPanel IsVisible="{Binding IsGames}" Spacing="16">
           <WrapPanel><Button Content="Add folder" Click="AddFolder" IsEnabled="{Binding CanScan}" Margin="0,0,12,0" /><Button Content="Refresh" Classes="tonal" Click="RefreshLibrary" IsEnabled="{Binding CanScan}" /></WrapPanel>
-          <TextBox Watermark="Search title or title ID" Text="{Binding Search}" />
+          <TextBox PlaceholderText="Search title or title ID" Text="{Binding Search}" />
           <TextBlock Text="No games found in saved folders." IsVisible="{Binding IsLibraryEmpty}" />
           <ItemsControl ItemsSource="{Binding Games}">
             <ItemsControl.ItemTemplate><DataTemplate x:DataType="library:GameEntry">
