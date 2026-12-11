@@ -18,10 +18,10 @@ Required distribution files are obtained from official RPCS3 release metadata du
 
 ## Firmware
 
-First launch checks RPCS3's actual `dev_hdd0\home\00000001\exdata` directory
-for installed firmware. Launcher downloads only verified Sony firmware to a
-user-selected file and opens RPCS3's supported GUI installation flow. Firmware
-is never bundled or downloaded by CI.
+Firmware page checks RPCS3's `dev_flash` files. Launcher can download verified
+Sony firmware to a user-selected file and open RPCS3 for installation using
+**File > Install Firmware**. Windows distribution builds never bundle or
+download firmware.
 
 ## Structure
 
