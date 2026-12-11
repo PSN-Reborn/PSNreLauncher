@@ -1,0 +1,26 @@
+name: RPCS3 update verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/*rpcs3*'
+      - '.github/workflows/rpcs3-update.yml'
+  pull_request:
+    paths:
+      - 'scripts/*rpcs3*'
+      - '.github/workflows/rpcs3-update.yml'
+permissions:
+  contents: read
+jobs:
+  transaction:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify ownership manifest
+        shell: pwsh
+        run: ./scripts/test_rpcs3_manifest.ps1
+      - name: Verify replacement and failure preservation
+        shell: pwsh
+        run: ./scripts/smoke_rpcs3_update.ps1
