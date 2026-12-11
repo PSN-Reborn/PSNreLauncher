@@ -84,8 +84,12 @@ jobs:
       - name: Exercise C# update with pinned official RPCS3 archive
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: |
+          ./scripts/download_rpcs3.ps1 -OutputDirectory "$env:RUNNER_TEMP/rpcs3-previous" `
+            -Tag build-ffeb16fe1ec7a6a62ac317270dab20197b060ef9 `
+            -ExpectedSha256 587af363e9ec5213743163a4de6ba77911b038b1ddfe213da97893fa5556ce4a
+          ./scripts/write_rpcs3_manifest.ps1 -PayloadDirectory "$env:RUNNER_TEMP/rpcs3-previous/payload"
           $env:PSN_RPC3_ARCHIVE_ROOT = "$env:RUNNER_TEMP\rpcs3"
-          $env:PSN_RPC3_UPDATE_BASELINE = (Resolve-Path dist\PSN-Reborn\rpcs3).Path
+          $env:PSN_RPC3_UPDATE_BASELINE = "$env:RUNNER_TEMP/rpcs3-previous/payload"
           dotnet test tests/PSNReborn.Core.Tests/PSNReborn.Core.Tests.csproj --no-build --configuration Release --filter FullyQualifiedName~AppliesPinnedOfficialArchive
       - name: Verify C# portable ZIP
         if: runner.os == 'Windows' && github.event_name != 'pull_request'

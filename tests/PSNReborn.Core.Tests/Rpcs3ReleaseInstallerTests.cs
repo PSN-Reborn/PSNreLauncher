@@ -84,12 +84,15 @@ public sealed class Rpcs3ReleaseInstallerTests
             var save = Path.Combine("dev_hdd0", "home", "保存.txt");
             Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(installed, save))!);
             await File.WriteAllTextAsync(Path.Combine(installed, save), "user save");
+            var previousExecutable = await File.ReadAllBytesAsync(Path.Combine(installed, "rpcs3.exe"));
 
             var backup = await new Rpcs3ReleaseInstaller().ApplyAsync(asset, archive, installed);
 
             Assert.Equal("user save", await File.ReadAllTextAsync(Path.Combine(installed, save)));
             Assert.Equal("user save", await File.ReadAllTextAsync(Path.Combine(backup, save)));
-            Assert.True(File.Exists(Path.Combine(backup, "rpcs3.exe")));
+            Assert.Equal(previousExecutable, await File.ReadAllBytesAsync(Path.Combine(backup, "rpcs3.exe")));
+            var updatedExecutable = await File.ReadAllBytesAsync(Path.Combine(installed, "rpcs3.exe"));
+            Assert.False(previousExecutable.AsSpan().SequenceEqual(updatedExecutable));
             using var installedRelease = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(installed, Rpcs3ReleaseInstaller.ReleaseMetadataName)));
             Assert.Equal(asset.Tag, installedRelease.RootElement.GetProperty("tag").GetString());
         }
