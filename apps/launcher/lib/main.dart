@@ -445,7 +445,8 @@ class SettingsPage extends ConsumerWidget {
                 if (value == null) return;
                 final state = context.findAncestorStateOfType<_PsnAppState>();
                 await settings.setThemeMode(value);
-                state?.setState(() => state.themeMode = _PsnAppState._themeMode(value));
+                state?.setState(
+                    () => state.themeMode = _PsnAppState._themeMode(value));
               },
             ),
           ),
