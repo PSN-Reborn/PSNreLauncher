@@ -26,6 +26,15 @@ jobs:
           if ((Get-FileHash $file -Algorithm SHA256).Hash -ne '3F03BDA2522D1D10D05461CE8A47364F9AF6F5DC8642B7C45E43943DBA164303') { throw 'Vulkan digest mismatch.' }
           $p = Start-Process $file -ArgumentList '/S' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Vulkan install failed: $($p.ExitCode)" }
+      - name: Enable native crash dumps for RPCS3
+        shell: pwsh
+        run: |
+          $dump = "$env:RUNNER_TEMP/firmware-root-cause/dumps"
+          New-Item -ItemType Directory -Force $dump | Out-Null
+          New-Item -Path 'HKCU:\Software\Microsoft\Windows\Windows Error Reporting\LocalDumps\rpcs3.exe' -Force | Out-Null
+          New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\Windows Error Reporting\LocalDumps\rpcs3.exe' -Name DumpFolder -PropertyType ExpandString -Value $dump -Force | Out-Null
+          New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\Windows Error Reporting\LocalDumps\rpcs3.exe' -Name DumpType -PropertyType DWord -Value 2 -Force | Out-Null
+          New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\Windows Error Reporting\LocalDumps\rpcs3.exe' -Name DumpCount -PropertyType DWord -Value 10 -Force | Out-Null
       - run: choco install unzip -y --no-progress
       - name: Install Flutter
         uses: subosito/flutter-action@v2
@@ -73,5 +82,13 @@ jobs:
         with:
           name: firmware-root-cause
           path: ${{ runner.temp }}/firmware-root-cause/report
-          if-no-files-found: error
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload native crash dumps
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-native-dumps
+          path: ${{ runner.temp }}/firmware-root-cause/dumps/*.dmp
+          if-no-files-found: warn
           retention-days: 14
