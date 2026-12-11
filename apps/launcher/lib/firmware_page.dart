@@ -49,8 +49,9 @@ class _FirmwarePageState extends State<FirmwarePage> {
       final ready = await widget.rpcs3.hasFirmware();
       if (mounted) setState(() => firmwareReady = ready);
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(() => message = 'Firmware detection failed: $error');
+      }
     }
   }
 
