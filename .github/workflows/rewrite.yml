@@ -66,6 +66,9 @@ jobs:
       - name: Build C# setup bootstrapper
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: ./scripts/build_installer.ps1 -PackageDirectory dist -AvaloniaInstaller
+      - name: Open packaged launcher and setup windows
+        if: runner.os == 'Windows' && github.event_name != 'pull_request'
+        run: ./scripts/smoke_csharp_windows_ui.ps1 -PackageDirectory dist
       - name: Smoke test install, upgrade, rollback and uninstall
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: ./scripts/smoke_installer.ps1 -PackageDirectory dist -LauncherName PSNReborn.Desktop.exe
