@@ -23,7 +23,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip))
 try {
   $entries = @($archive.Entries | ForEach-Object { $_.FullName.Replace('\', '/') })
-  foreach ($required in @('PSNReborn.Desktop.exe', 'rpcs3/rpcs3.exe', 'rpcs3/distribution-files.json', 'rpcs3.json')) {
+   foreach ($required in @('PSNReborn.Desktop.exe', 'rpcs3/rpcs3.exe', 'rpcs3/LICENSE', 'rpcs3/distribution-files.json', 'rpcs3.json')) {
     if ($entries -notcontains "PSN-Reborn/$required") { throw "Portable archive missing: $required" }
   }
   if ($entries | Where-Object { $_ -match '(?i)(\.pup$|(^|/)dev_flash[23]?/|flutter_windows\.dll$)' }) {

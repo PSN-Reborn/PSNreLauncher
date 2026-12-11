@@ -250,8 +250,7 @@ update controls. This did not apply a live launcher update.
 
 Commits `e85ded4`, `ea7f2fe` and `d105914` add a checksum-verified official
 RPCS3 archive reader, portable update controls, About, and compact navigation.
-Remaining update acceptance: test an actual official archive through the C#
-extraction and transaction, exercise packaged launcher handoff and preserve
+Remaining update acceptance: exercise packaged launcher handoff and preserve
 installer ownership when supporting standalone RPCS3 updates on installed copies.
 Run `48888380637` exposed two archive-test issues: ZIP extraction required a
 non-solid entry path, and macOS temp path `/var` is a compatibility link. Both
