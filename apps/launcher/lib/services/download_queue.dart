@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'download_service.dart';
 
@@ -24,10 +26,39 @@ class DownloadTask {
 }
 
 class DownloadQueue {
-  DownloadQueue({DownloadService? service})
-      : service = service ?? DownloadService();
+  DownloadQueue({DownloadService? service, this.preferences})
+      : service = service ?? DownloadService() {
+    try {
+      final stored = preferences?.getString('download_history');
+      if (stored == null) return;
+      final records = jsonDecode(stored) as List<dynamic>;
+      final restored = <DownloadTask>[];
+      for (final record in records) {
+        final data = record as Map<String, dynamic>;
+        final task = DownloadTask(
+          id: restored.length,
+          uri: Uri.parse(data['uri'] as String),
+          destination: File(data['destination'] as String),
+        );
+        task.state = DownloadState.values.byName(data['state'] as String);
+        task.error = data['error'] as String?;
+        if (task.state == DownloadState.queued || task.state == DownloadState.downloading) {
+          task.state = DownloadState.cancelled;
+          task.error = 'Interrupted by launcher shutdown. Retry to restart download.';
+        }
+        task._finished.complete();
+        restored.add(task);
+      }
+      _tasks.addAll(restored);
+    } catch (error) {
+      historyError = 'Could not restore download history: $error';
+    }
+  }
 
   final DownloadService service;
+  final SharedPreferences? preferences;
+  String? historyError;
+  Future<void> _writes = Future<void>.value();
   final _tasks = <DownloadTask>[];
   final _changes = StreamController<List<DownloadTask>>.broadcast();
   bool _running = false;
@@ -105,7 +136,7 @@ class DownloadQueue {
             cancelToken: task.cancelToken,
             onProgress: (progress) {
               task.progress = progress;
-              _publish();
+              _publish(persist: false);
             },
           );
           task.state = DownloadState.completed;
@@ -126,9 +157,29 @@ class DownloadQueue {
     }
   }
 
-  void _publish() {
+  void _publish({bool persist = true}) {
+    if (persist && preferences != null && historyError == null) {
+      final snapshot = jsonEncode(_tasks.map((task) => {
+        'uri': task.uri.toString(),
+        'destination': task.destination.path,
+        'state': task.state.name,
+        'error': task.error?.toString(),
+      }).toList());
+      _writes = _writes.then((_) async {
+        try {
+          if (!await preferences!.setString('download_history', snapshot)) {
+            throw StateError('Storage rejected download history.');
+          }
+        } catch (error) {
+          historyError = 'Could not save download history: $error';
+          if (!_disposed) _changes.add(tasks);
+        }
+      });
+    }
     if (!_disposed) _changes.add(tasks);
   }
+
+  Future<void> flushHistory() => _writes;
 
   Future<void> dispose() async {
     _disposed = true;
@@ -136,6 +187,7 @@ class DownloadQueue {
       cancel(task.id);
     }
     await _worker;
+    await _writes;
     await _changes.close();
   }
 }

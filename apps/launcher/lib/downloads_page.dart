@@ -19,7 +19,8 @@ class DownloadsPage extends StatelessWidget {
           children: [
             Text('Downloads', style: Theme.of(context).textTheme.displaySmall),
             const SizedBox(height: 24),
-            if (tasks.isEmpty) const Text('No downloads in this session.'),
+            if (queue.historyError != null) SelectableText(queue.historyError!),
+            if (tasks.isEmpty) const Text('No downloads yet.'),
             for (final task in tasks)
               Card(
                 child: Padding(
