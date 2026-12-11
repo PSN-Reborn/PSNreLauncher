@@ -66,7 +66,7 @@ class Shell extends ConsumerStatefulWidget {
   const Shell({super.key});
 
   @override
-  State<Shell> createState() => _ShellState();
+  ConsumerState<Shell> createState() => _ShellState();
 }
 
 class _ShellState extends ConsumerState<Shell> {

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 
 class DownloadProgress {
-  const DownloadProgress({
+  DownloadProgress({
     required this.received,
     required this.total,
     required this.speed,
