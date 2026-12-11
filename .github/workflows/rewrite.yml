@@ -95,6 +95,7 @@ jobs:
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: ./scripts/verify_csharp_package.ps1 -PackageDirectory dist
       - name: Build C# setup bootstrapper
+        id: setup
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: ./scripts/build_installer.ps1 -PackageDirectory dist -AvaloniaInstaller
       - name: Smoke test install, upgrade handoff, rollback and uninstall
@@ -107,7 +108,8 @@ jobs:
           }
           ./scripts/smoke_installer.ps1 -PackageDirectory dist -LauncherName PSNReborn.Desktop.exe -PreviousSetup $previous
       - name: Install verified Windows RPCS3 runtime prerequisites
-        if: runner.os == 'Windows' && github.event_name != 'pull_request'
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        id: rpcs3-runtime
         run: |
           $vc = Join-Path $env:RUNNER_TEMP 'vc_redist.x64.exe'
           Invoke-WebRequest 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $vc
@@ -131,7 +133,7 @@ jobs:
             throw 'Vulkan runtime installation failed.'
           }
       - name: Open packaged launcher and setup windows
-        if: runner.os == 'Windows' && github.event_name != 'pull_request'
+        if: ${{ !cancelled() && steps.rpcs3-runtime.outcome == 'success' }}
         shell: powershell
         run: |
           $pup = Join-Path $env:RUNNER_TEMP 'PS3UPDAT.PUP'
