@@ -42,7 +42,26 @@ public sealed class Rpcs3ReleaseInstaller
         var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var remaining = MaxExtractedBytes;
-        foreach (var entry in archive.Entries)
+        if (archive.Type == ArchiveType.SevenZip)
+        {
+            using var reader = archive.ExtractAllEntries();
+            while (reader.MoveToNextEntry())
+                await ExtractEntryAsync(reader.Entry, reader.OpenEntryStream);
+        }
+        else
+        {
+            foreach (var entry in archive.Entries)
+                await ExtractEntryAsync(entry, entry.OpenEntryStream);
+        }
+
+        var metadataPath = Path.Combine(stage, ReleaseMetadataName);
+        var metadata = JsonSerializer.SerializeToUtf8Bytes(new { tag = asset.Tag, sha256 = asset.Sha256, name = asset.Name });
+        await File.WriteAllBytesAsync(metadataPath, metadata, cancellationToken);
+        files.Add(ReleaseMetadataName, Convert.ToHexString(SHA256.HashData(metadata)));
+        await using var manifest = File.Create(Path.Combine(stage, Rpcs3UpdateTransaction.ManifestName));
+        await JsonSerializer.SerializeAsync(manifest, new { schemaVersion = 1, files }, cancellationToken: cancellationToken);
+
+        async Task ExtractEntryAsync(IEntry entry, Func<Stream> openContents)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var relative = (entry.Key ?? "").Replace('\\', '/');
@@ -58,22 +77,16 @@ public sealed class Rpcs3ReleaseInstaller
             if (entry.IsDirectory)
             {
                 Directory.CreateDirectory(destination);
-                continue;
+                return;
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            using var contents = entry.OpenEntryStream();
+            using var contents = openContents();
             await using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true);
             files.Add(relative, await CopyAndHashAsync(contents, output, entry.Size, cancellationToken));
             remaining -= entry.Size;
         }
 
-        var metadataPath = Path.Combine(stage, ReleaseMetadataName);
-        var metadata = JsonSerializer.SerializeToUtf8Bytes(new { tag = asset.Tag, sha256 = asset.Sha256, name = asset.Name });
-        await File.WriteAllBytesAsync(metadataPath, metadata, cancellationToken);
-        files.Add(ReleaseMetadataName, Convert.ToHexString(SHA256.HashData(metadata)));
-        await using var manifest = File.Create(Path.Combine(stage, Rpcs3UpdateTransaction.ManifestName));
-        await JsonSerializer.SerializeAsync(manifest, new { schemaVersion = 1, files }, cancellationToken: cancellationToken);
     }
 
     private static async Task<string> CopyAndHashAsync(Stream input, Stream output, long remaining, CancellationToken cancellationToken)
