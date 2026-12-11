@@ -29,7 +29,7 @@ public sealed class DownloadQueue : IAsyncDisposable
         try
         {
             await using var stream = File.OpenRead(historyPath);
-            var restored = await JsonSerializer.DeserializeAsync<List<DownloadTask>>(stream, cancellationToken) ?? [];
+            var restored = await JsonSerializer.DeserializeAsync<List<DownloadTask>>(stream, cancellationToken: cancellationToken) ?? [];
             lock (sync) tasks.AddRange(restored.Select(task => task.State is DownloadState.Queued or DownloadState.Downloading
                 ? task with { State = DownloadState.Cancelled, Error = "Interrupted by launcher shutdown. Retry to restart download." } : task));
         }
