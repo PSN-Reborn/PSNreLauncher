@@ -225,7 +225,7 @@ internal static partial class Program
                 if (shortcut != ShortcutPath(Environment.SpecialFolder.DesktopDirectory) &&
                     shortcut != ShortcutPath(Environment.SpecialFolder.Programs))
                     throw new IOException("Unexpected shortcut in installation manifest.");
-                if (File.Exists(legacyLauncher) && WindowsShortcut.PointsTo(shortcut, legacyLauncher))
+                if (File.Exists(shortcut))
                     legacyShortcuts.Add(shortcut);
             }
 #endif
