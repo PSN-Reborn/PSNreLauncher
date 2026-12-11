@@ -157,8 +157,9 @@ class _FirmwarePageState extends State<FirmwarePage> {
                   onPressed: busy || selected == null
                       ? null
                       : () => run(() async {
-                            if (await confirmInstall())
+                            if (await confirmInstall()) {
                               await install(selected!);
+                            }
                           }),
                   child: const Text('Install Selected Firmware'),
                 ),
