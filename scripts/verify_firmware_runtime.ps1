@@ -48,5 +48,9 @@ try {
     throw
 } finally {
     if ($process -and !$process.HasExited) { $process.Kill($true); $process.WaitForExit() }
+    $nativeLog = Join-Path $EmulatorDirectory 'RPCS3.log'
+    if (Test-Path $nativeLog) {
+        Copy-Item $nativeLog "$diagnostics/RPCS3.log"
+    }
     if (!$KeepPupForServiceTest -and (Test-Path $pup)) { Remove-Item $pup -Force }
 }
