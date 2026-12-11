@@ -1,0 +1,25 @@
+name: Firmware runtime verification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  firmware:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve official RPCS3
+        run: ./scripts/download_rpcs3.ps1 -OutputDirectory "$env:RUNNER_TEMP/rpcs3-runtime"
+      - name: Download and install official firmware
+        run: ./scripts/verify_firmware_runtime.ps1 -EmulatorDirectory "$env:RUNNER_TEMP/rpcs3-runtime/payload"
+      - name: Retain diagnostic logs only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-runtime-diagnostics
+          path: |
+            ${{ runner.temp }}/firmware-runtime/*.txt
+            ${{ runner.temp }}/firmware-runtime/*.log
+          if-no-files-found: warn
+          retention-days: 7
