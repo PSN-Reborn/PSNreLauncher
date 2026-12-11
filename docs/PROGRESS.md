@@ -2,9 +2,10 @@
 
 ## Acceptance status
 
-Not release-ready. C# Windows distributions and hosted cross-platform builds
-are verified; backend parity, final license audit, screenshot comparison and
-Flutter removal remain open.
+Not release-ready. Hosted cross-platform builds and Windows package smoke
+passed; Windows DPAPI session storage is implemented, with refresh covered by
+contract tests. Firmware GUI, visual parity, live cross-version updates and
+release approval remain open.
 Work branch: `rewrite/csharp-avalonia`. Preserved reference:
 `archive/flutter-pre-2.0` at `f9d8d53233edab07b6d5c19a3d04c316a65550d5`.
 Both branches pushed; main and published releases unchanged.
@@ -250,8 +251,8 @@ update controls. This did not apply a live launcher update.
 
 Commits `e85ded4`, `ea7f2fe` and `d105914` add a checksum-verified official
 RPCS3 archive reader, portable update controls, About, and compact navigation.
-Remaining update acceptance: exercise packaged launcher handoff and preserve
-installer ownership when supporting standalone RPCS3 updates on installed copies.
+Remaining update acceptance: apply a different official release asset through
+the packaged launcher path and preserve installer ownership on installed copies.
 Run `48888380637` exposed two archive-test issues: ZIP extraction required a
 non-solid entry path, and macOS temp path `/var` is a compatibility link. Both
 are fixed in later commits; official 7z extraction also raises SharpCompress's
@@ -292,3 +293,9 @@ Avalonia Home screenshots (wide and compact): artifact `16579382738`.
 This handoff reused the current payload; stable GitHub release download and
 cross-version update, full side-by-side Flutter comparison, and firmware GUI
 install with clean exit remain separate acceptance checks.
+
+Firmware run [48894244199](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48894244199)
+passed the live C# download of the pinned Sony PUP. Its headless RPCS3 job
+failed with `-1073740791` (`0xC0000409`) after validating the firmware files.
+That is a failed install invocation. The launcher continues to use the
+supported GUI installation flow; no firmware is shipped in the distributions.

@@ -150,7 +150,7 @@ jobs:
         working-directory: dist
         run: |
           tr -d '\r' < SHA256SUMS.txt > checksums.txt
-          test "$(wc -l < checksums.txt)" -eq 2
+          test "$(grep -c '^' checksums.txt)" -eq 2
           grep -Eq '^[0-9a-fA-F]{64}  PSN-Reborn-Setup-x64\.exe$' checksums.txt
           grep -Eq '^[0-9a-fA-F]{64}  PSN-Reborn-Windows-x64\.zip$' checksums.txt
           sha256sum --check --strict checksums.txt

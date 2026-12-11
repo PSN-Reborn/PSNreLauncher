@@ -29,7 +29,11 @@ try {
             throw 'Downloaded file is not a complete PUP header.'
         }
     } finally { $stream.Dispose() }
-    Get-FileHash $pup -Algorithm SHA256 | Format-List | Out-File "$diagnostics/firmware-hash.txt"
+    $digest = Get-FileHash $pup -Algorithm SHA256
+    $digest | Format-List | Out-File "$diagnostics/firmware-hash.txt"
+    if ($digest.Hash -ne '158471FD834F8EA8036136B6AAB43CD86C7BA73D79CA30E0AF3C0FE0001CF365') {
+        throw 'Sony firmware SHA-256 differs from the reviewed firmware.'
+    }
     $exe = Join-Path $EmulatorDirectory 'rpcs3.exe'
     New-Item -ItemType Directory -Force (Join-Path $EmulatorDirectory 'log') | Out-Null
     $process = Start-Process $exe -ArgumentList "--headless --installfw `"$pup`"" -WorkingDirectory $EmulatorDirectory -PassThru -RedirectStandardOutput "$diagnostics/stdout.log" -RedirectStandardError "$diagnostics/stderr.log"
@@ -51,7 +55,7 @@ try {
     $_ | Out-String | Set-Content "$diagnostics/failure.txt"
     throw
 } finally {
-    if ($process -and !$process.HasExited) { $process.Kill($true); $process.WaitForExit() }
+    if ($process) { $process.Dispose() }
     $nativeLog = Join-Path $EmulatorDirectory 'log/RPCS3.log'
     if (Test-Path $nativeLog) {
         Copy-Item $nativeLog "$diagnostics/RPCS3.log"

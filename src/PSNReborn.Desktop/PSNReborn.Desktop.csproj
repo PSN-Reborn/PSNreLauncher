@@ -14,6 +14,6 @@
     <PackageReference Include="Avalonia.Themes.Simple" Version="12.2.1" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
     <ProjectReference Include="../PSNReborn.Core/PSNReborn.Core.csproj" />
-    <AvaloniaResource Include="../../apps/launcher/assets/psn_reborn_logo.png" Link="Assets/psn_reborn_logo.png" />
+    <AvaloniaResource Include="Assets/psn_reborn_logo.png" />
   </ItemGroup>
 </Project>

@@ -6,6 +6,18 @@ namespace PSNReborn.Core.Tests;
 public sealed class FirmwareSourceTests
 {
     [Fact]
+    public async Task RecognizesInstalledFirmware()
+    {
+        var directory = Environment.GetEnvironmentVariable("PSN_VERIFY_INSTALLED_FIRMWARE");
+        if (directory is null)
+            return;
+
+        var state = await FirmwareFiles.InspectAsync(directory);
+        Assert.True(state.FilesPresent);
+        Assert.Equal("04.9300", state.Version);
+    }
+
+    [Fact]
     public async Task DownloadsPinnedSonyFirmwareWhenRequested()
     {
         var directory = Environment.GetEnvironmentVariable("PSN_VERIFY_FIRMWARE_DIRECTORY");
