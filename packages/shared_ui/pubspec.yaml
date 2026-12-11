@@ -1,0 +1,10 @@
+name: shared_ui
+description: PSN Reborn Material 3 design system.
+publish_to: none
+version: 0.1.0
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+  flutter: '>=3.24.0'
+dependencies:
+  flutter:
+    sdk: flutter

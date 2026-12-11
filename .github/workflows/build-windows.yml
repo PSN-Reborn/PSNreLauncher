@@ -1,0 +1,56 @@
+name: Build Windows
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+          pub-cache: true
+      - run: dart format --output=none --set-exit-if-changed packages apps
+      - working-directory: apps/launcher
+        run: flutter pub get && flutter analyze --fatal-infos --fatal-warnings && flutter test
+  windows:
+    if: github.event_name != 'pull_request' || github.event.pull_request.changed_files > 0
+    needs: quality
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+          pub-cache: true
+      - name: Build launcher
+        working-directory: apps/launcher
+        run: flutter pub get; flutter build windows --release
+      - name: Build installer UI
+        working-directory: apps/installer
+        run: flutter pub get; flutter build windows --release
+      - name: Download official RPCS3
+        run: powershell -File scripts/download_rpcs3.ps1 -OutputDirectory $env:RUNNER_TEMP\rpcs3
+      - name: Package distribution
+        run: powershell -File scripts/package_windows.ps1 -LauncherBuild apps/launcher/build/windows/x64/runner/Release -Rpcs3Payload $env:RUNNER_TEMP\rpcs3\payload -OutputDirectory dist
+      - name: Verify package
+        run: powershell -File scripts/verify_package.ps1 -PackageDirectory dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PSN-Reborn-Windows-x64
+          path: dist/*
+          retention-days: 14
