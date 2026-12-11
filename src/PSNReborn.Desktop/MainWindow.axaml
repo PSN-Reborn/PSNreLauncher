@@ -118,6 +118,12 @@
           </StackPanel></Border>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsSettings}" Spacing="24">
+          <Border Classes="card"><StackPanel Spacing="16">
+            <TextBlock Text="Appearance" Classes="section" />
+            <TextBlock Text="Choose light, dark, or follow your system theme." TextWrapping="Wrap" />
+            <WrapPanel><Button Content="System" Click="SystemTheme" Margin="0,0,12,12" /><Button Content="Light" Click="LightTheme" Margin="0,0,12,12" /><Button Content="Dark" Click="DarkTheme" /></WrapPanel>
+            <TextBlock Text="{Binding ThemeDescription}" />
+          </StackPanel></Border>
           <Border Classes="card"><StackPanel x:Name="AccountControls" Spacing="12">
             <TextBlock Text="PSN Reborn Server" Classes="section" />
             <TextBlock Text="Optional account connection. Local games work offline." TextWrapping="Wrap" />
@@ -150,12 +156,6 @@
               <Button x:Name="CheckRpcs3UpdateButton" Content="Check for RPCS3 updates" Classes="tonal" Click="CheckRpcs3Update" Margin="0,0,12,8" />
               <Button x:Name="ApplyRpcs3UpdateButton" Content="Download and apply" IsVisible="False" Click="ApplyRpcs3Update" />
             </WrapPanel>
-          </StackPanel></Border>
-          <Border Classes="card"><StackPanel Spacing="16">
-            <TextBlock Text="Appearance" Classes="section" />
-            <TextBlock Text="Choose light, dark, or follow your system theme." TextWrapping="Wrap" />
-            <WrapPanel><Button Content="System" Click="SystemTheme" Margin="0,0,12,12" /><Button Content="Light" Click="LightTheme" Margin="0,0,12,12" /><Button Content="Dark" Click="DarkTheme" /></WrapPanel>
-            <TextBlock Text="{Binding ThemeDescription}" />
           </StackPanel></Border>
           <Border Classes="card"><StackPanel Spacing="16">
             <TextBlock Text="Accent" Classes="section" />

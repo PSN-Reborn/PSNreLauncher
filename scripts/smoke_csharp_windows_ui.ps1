@@ -64,11 +64,16 @@ $rpcs3 = $null
 try {
     Test-Window (Join-Path $extract 'PSN-Reborn/PSNReborn.Desktop.exe') 'PSN Reborn' {
         param($handle)
-        Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
+        Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
         Add-Type -Namespace PsnSmoke -Name WindowPlacement -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
 public static extern bool MoveWindow(System.IntPtr window, int x, int y, int width, int height, bool repaint);
 '@
+        $workArea = [Windows.Forms.Screen]::FromHandle($handle).WorkingArea
+        if (![PsnSmoke.WindowPlacement]::MoveWindow($handle, $workArea.X, $workArea.Y,
+                [Math]::Min(1120, $workArea.Width), [Math]::Min(760, $workArea.Height), $true)) {
+            throw 'Could not fit launcher inside desktop work area.'
+        }
         $window = [Windows.Automation.AutomationElement]::FromHandle($handle)
         $button = [Windows.Automation.ControlType]::Button
         $screens = New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/rewrite-ui"
@@ -90,7 +95,7 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
         $null = Find-Control $window $button 'Choose destination and download'
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-downloads.png')
         Invoke-LauncherButton $window 'Settings'
-        $null = Find-Control $window ([Windows.Automation.ControlType]::Text) 'Settings'
+        $null = Find-Control $window $button 'Light'
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-settings.png')
         Invoke-LauncherButton $window 'About'
         $null = Find-Control $window $button 'Open project page'
