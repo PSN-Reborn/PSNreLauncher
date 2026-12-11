@@ -1,0 +1,38 @@
+name: Prepare Flutter source
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+          pub-cache: true
+      - name: Generate Windows runners and lockfiles
+        shell: pwsh
+        run: |
+          foreach ($app in @('launcher', 'installer')) {
+            $name = if ($app -eq 'launcher') { 'psn_reborn' } else { 'psn_reborn_installer' }
+            flutter create --platforms=windows --project-name=$name --org=org.psnreborn --no-pub "$env:RUNNER_TEMP/$app"
+            if ($LASTEXITCODE -ne 0) { throw 'Windows runner generation failed' }
+            Copy-Item "$env:RUNNER_TEMP/$app/windows" "apps/$app/windows" -Recurse -Force
+            Push-Location "apps/$app"
+            flutter pub get
+            if ($LASTEXITCODE -ne 0) { throw 'Dependency resolution failed' }
+            Pop-Location
+          }
+          dart format packages apps
+          if ($LASTEXITCODE -ne 0) { throw 'Formatting failed' }
+          git add apps packages
+          git diff --cached --binary --output=prepared-source.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prepared-source
+          path: prepared-source.patch
+          retention-days: 3

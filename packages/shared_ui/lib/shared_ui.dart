@@ -9,7 +9,7 @@ ThemeData psnTheme(Brightness brightness, {Color seed = const Color(0xffcbb8ff)}
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
     fontFamily: 'Segoe UI Variable',
-    cardTheme: CardThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)), elevation: 0),
+    cardTheme: CardTheme(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)), elevation: 0),
     inputDecorationTheme: InputDecorationTheme(border: OutlineInputBorder(borderRadius: BorderRadius.circular(20))),
     filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(0, 52), shape: const StadiumBorder(), padding: const EdgeInsets.symmetric(horizontal: 24))),
   );

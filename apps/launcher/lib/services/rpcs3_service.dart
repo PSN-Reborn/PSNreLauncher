@@ -13,12 +13,19 @@ class Rpcs3Service {
   final Directory root;
 
   File? get executable {
-    final candidate = File('${root.path}${Platform.pathSeparator}rpcs3${Platform.pathSeparator}rpcs3.exe');
-    return candidate.existsSync() ? candidate : null;
+    final candidates = <File>[
+      File('${root.path}${Platform.pathSeparator}rpcs3${Platform.pathSeparator}rpcs3.exe'),
+      File('${root.path}${Platform.pathSeparator}rpcs3.exe'),
+    ];
+    for (final candidate in candidates) {
+      if (candidate.existsSync()) return candidate;
+    }
+    return null;
   }
 
-  Directory get dataDirectory => Directory('${root.path}${Platform.pathSeparator}rpcs3${Platform.pathSeparator}dev_hdd0');
-  Directory get firmwareDirectory => Directory('${dataDirectory.path}${Platform.pathSeparator}home${Platform.pathSeparator}00000001${Platform.pathSeparator}exdata');
+  Directory get emulatorDirectory => executable?.parent ?? Directory('${root.path}${Platform.pathSeparator}rpcs3');
+  Directory get dataDirectory => Directory('${emulatorDirectory.path}${Platform.pathSeparator}dev_hdd0');
+  File get firmwareVersionFile => File('${emulatorDirectory.path}${Platform.pathSeparator}dev_flash${Platform.pathSeparator}vsh${Platform.pathSeparator}etc${Platform.pathSeparator}version.txt');
 
   Future<Rpcs3Status> inspect() async {
     final exe = executable;
@@ -27,7 +34,7 @@ class Rpcs3Service {
       final result = await Process.run(exe.path, const ['--version']);
       if (result.exitCode == 0) version = result.stdout.toString().trim();
     }
-    return Rpcs3Status(executable: exe, firmwareInstalled: firmwareDirectory.existsSync() && firmwareDirectory.listSync().isNotEmpty, version: version);
+    return Rpcs3Status(executable: exe, firmwareInstalled: firmwareVersionFile.existsSync(), version: version);
   }
 
   Future<Process> launch() {

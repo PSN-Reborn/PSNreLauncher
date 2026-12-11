@@ -39,10 +39,10 @@ jobs:
           pub-cache: true
       - name: Build launcher
         working-directory: apps/launcher
-        run: flutter pub get; flutter build windows --release
+        run: flutter pub get; flutter create --platforms=windows --no-pub .; flutter build windows --release
       - name: Build installer UI
         working-directory: apps/installer
-        run: flutter pub get; flutter build windows --release
+        run: flutter pub get; flutter create --platforms=windows --no-pub .; flutter build windows --release
       - name: Download official RPCS3
         run: powershell -File scripts/download_rpcs3.ps1 -OutputDirectory $env:RUNNER_TEMP\rpcs3
       - name: Package distribution
