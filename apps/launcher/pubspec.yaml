@@ -25,3 +25,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/psn_reborn_logo.png
+    - assets/apply_rpcs3_update.ps1
