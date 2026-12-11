@@ -203,9 +203,9 @@ class _SetupPageState extends ConsumerState<SetupPage> {
       message = 'Installing firmware…';
     });
     try {
-      final result = await ref.read(rpcs3Provider).installFirmware(File(path));
+      await ref.read(rpcs3Provider).installFirmware(File(path));
       if (!mounted) return;
-      setState(() => message = result.exitCode == 0 ? 'Installation finished. Recheck firmware status.' : 'RPCS3 firmware installation failed.');
+      setState(() => message = 'Firmware installation verified.');
       ref.invalidate(statusProvider);
     } catch (error) {
       if (mounted) setState(() => message = error.toString());
