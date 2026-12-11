@@ -6,6 +6,23 @@ namespace PsnReborn.Setup;
 
 internal static class WindowsShortcut
 {
+    public static bool PointsTo(string path, string executable)
+    {
+        if (!File.Exists(path)) return false;
+        var instance = new ShellLink();
+        try
+        {
+            ((IPersistFile)instance).Load(path, 0);
+            var target = new StringBuilder(32768);
+            ((IShellLinkW)instance).GetPath(target, target.Capacity, IntPtr.Zero, 4);
+            return string.Equals(target.ToString(), executable, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            Marshal.FinalReleaseComObject(instance);
+        }
+    }
+
     public static void Create(string path, string executable)
     {
         if (File.Exists(path)) throw new IOException($"Shortcut already exists: {path}");

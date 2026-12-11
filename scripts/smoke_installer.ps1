@@ -32,6 +32,16 @@ if ($PreviousSetup) {
     if ((Test-Path "$target/$initialLauncher") -or !(Test-Path "$target/$LauncherName")) {
         throw 'Upgrade did not replace the published Flutter launcher with the packaged Avalonia launcher.'
     }
+    $registration = Get-ItemProperty $key
+    if ($registration.DisplayVersion -ne '2.0.0' -or $registration.DisplayIcon -ne (Join-Path $target $LauncherName)) {
+        throw 'Upgrade did not update Windows uninstall registration.'
+    }
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($link in $links) {
+        if ($shell.CreateShortcut($link).TargetPath -ne (Join-Path $target $LauncherName)) {
+            throw "Upgrade left shortcut pointing to the old launcher: $link"
+        }
+    }
     Write-Output 'Upgraded installed official v0.1.0 to packaged Avalonia 2.0.'
 }
 if ((Get-Content "$target/rpcs3/dev_hdd0/home/00000001/savedata/preserve.txt") -ne 'User save sentinel') { throw 'Upgrade altered user data.' }

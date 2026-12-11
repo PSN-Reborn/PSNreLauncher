@@ -175,7 +175,7 @@ internal static partial class Program
     private static void Upgrade(string destination)
     {
         var target = Path.GetFullPath(destination);
-        using var registration = Registry.CurrentUser.OpenSubKey(RegistryPath);
+        using var registration = Registry.CurrentUser.OpenSubKey(RegistryPath, writable: true);
         if (!string.Equals(registration?.GetValue("InstallLocation") as string, target, StringComparison.OrdinalIgnoreCase))
             throw new IOException("Upgrade requires a registered installation at this location.");
         var manifest = Path.Combine(target, ManifestName);
@@ -187,6 +187,10 @@ internal static partial class Program
         var backup = staging + "-backup";
         var moved = new List<string>();
         var added = new List<string>();
+        var shortcutsChanged = new List<(string Path, string Backup)>();
+        var previousVersion = registration!.GetValue("DisplayVersion") as string ?? "";
+        var previousIcon = registration.GetValue("DisplayIcon") as string ?? "";
+        var registrationChanged = false;
         var restoreComplete = true;
         try
         {
@@ -230,10 +234,41 @@ internal static partial class Program
                 added.Add(relative);
                 Progress("Applying update", added.Count, next.Length + 1);
             }
+#if AVALONIA_INSTALLER
+            var legacyLauncher = Path.Combine(target, "psn_reborn.exe");
+            var nextLauncher = Path.Combine(target, LauncherName);
+            foreach (var shortcut in previous.Shortcuts)
+            {
+                if (shortcut != ShortcutPath(Environment.SpecialFolder.DesktopDirectory) &&
+                    shortcut != ShortcutPath(Environment.SpecialFolder.Programs))
+                    throw new IOException("Unexpected shortcut in installation manifest.");
+                if (!WindowsShortcut.PointsTo(shortcut, legacyLauncher)) continue;
+                var saved = Path.Combine(backup, Guid.NewGuid().ToString("N") + ".lnk");
+                File.Copy(shortcut, saved);
+                var replacement = shortcut + "." + Guid.NewGuid().ToString("N") + ".lnk";
+                try
+                {
+                    WindowsShortcut.Create(replacement, nextLauncher);
+                    File.Move(replacement, shortcut, overwrite: true);
+                    shortcutsChanged.Add((shortcut, saved));
+                }
+                finally { File.Delete(replacement); }
+            }
+#endif
+            registrationChanged = true;
+            registration.SetValue("DisplayVersion", LauncherVersion);
+            registration.SetValue("DisplayIcon", Path.Combine(target, LauncherName));
         }
         catch
         {
             restoreComplete = false;
+            if (registrationChanged)
+            {
+                registration.SetValue("DisplayVersion", previousVersion);
+                registration.SetValue("DisplayIcon", previousIcon);
+            }
+            foreach (var (path, saved) in shortcutsChanged.AsEnumerable().Reverse())
+                File.Copy(saved, path, overwrite: true);
             foreach (var relative in added.AsEnumerable().Reverse()) File.Delete(SafePath(target, relative));
             foreach (var relative in moved.AsEnumerable().Reverse())
                 File.Move(SafePath(backup, relative), SafePath(target, relative));
