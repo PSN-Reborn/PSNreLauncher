@@ -37,7 +37,8 @@ void main() {
     });
 
     Future<void> capture(String page) async {
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
       final boundary = boundaryKey.currentContext!.findRenderObject()
           as RenderRepaintBoundary;
       final screenshot = await tester.runAsync(() async {
