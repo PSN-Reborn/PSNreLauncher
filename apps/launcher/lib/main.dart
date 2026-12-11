@@ -71,13 +71,18 @@ class _ShellState extends State<Shell> {
         children: [
           NavigationRail(
             selectedIndex: selectedIndex,
-            onDestinationSelected: (index) => setState(() => selectedIndex = index),
+            onDestinationSelected: (index) =>
+                setState(() => selectedIndex = index),
             labelType: NavigationRailLabelType.all,
-            leading: const Padding(padding: EdgeInsets.all(16), child: BrandMark()),
+            leading:
+                const Padding(padding: EdgeInsets.all(16), child: BrandMark()),
             destinations: const [
-              NavigationRailDestination(icon: Icon(Icons.home_rounded), label: Text('Home')),
-              NavigationRailDestination(icon: Icon(Icons.grid_view_rounded), label: Text('Library')),
-              NavigationRailDestination(icon: Icon(Icons.settings_rounded), label: Text('Settings')),
+              NavigationRailDestination(
+                  icon: Icon(Icons.home_rounded), label: Text('Home')),
+              NavigationRailDestination(
+                  icon: Icon(Icons.grid_view_rounded), label: Text('Library')),
+              NavigationRailDestination(
+                  icon: Icon(Icons.settings_rounded), label: Text('Settings')),
             ],
           ),
           Expanded(child: pages[selectedIndex]),
@@ -97,11 +102,18 @@ class HomePage extends ConsumerWidget {
       padding: const EdgeInsets.all(40),
       child: ListView(
         children: [
-          Text('PSN Reborn', style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.bold)),
+          Text('PSN Reborn',
+              style: Theme.of(context)
+                  .textTheme
+                  .displaySmall
+                  ?.copyWith(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          Text('Your PlayStation 3 experience starts here.', style: Theme.of(context).textTheme.titleLarge),
+          Text('Your PlayStation 3 experience starts here.',
+              style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 32),
-          ExpressiveCard(child: _StatusCard(status: status, rpcs3: ref.read(rpcs3Provider))),
+          ExpressiveCard(
+              child:
+                  _StatusCard(status: status, rpcs3: ref.read(rpcs3Provider))),
         ],
       ),
     );
@@ -123,10 +135,14 @@ class _StatusCard extends StatelessWidget {
           const BrandMark(),
           const SizedBox(width: 20),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(value.available ? 'RPCS3 ready' : 'RPCS3 unavailable', style: Theme.of(context).textTheme.titleLarge),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(value.available ? 'RPCS3 ready' : 'RPCS3 unavailable',
+                  style: Theme.of(context).textTheme.titleLarge),
               Text(value.version ?? 'Bundled emulator not detected'),
-              Text(value.firmwareInstalled ? 'Firmware installed' : 'Firmware setup required'),
+              Text(value.firmwareInstalled
+                  ? 'Firmware installed'
+                  : 'Firmware setup required'),
             ]),
           ),
           FilledButton.icon(
@@ -170,7 +186,8 @@ class SettingsPage extends StatelessWidget {
           child: ListTile(
             leading: const Icon(Icons.memory_rounded),
             title: const Text('RPCS3 and firmware'),
-            subtitle: const Text('Manage emulator, game directories, and firmware'),
+            subtitle:
+                const Text('Manage emulator, game directories, and firmware'),
             onTap: () => context.push('/setup'),
           ),
         ),
@@ -223,12 +240,24 @@ class _SetupPageState extends ConsumerState<SetupPage> {
         child: ListView(children: [
           const BrandMark(size: 72),
           const SizedBox(height: 24),
-          Text('Welcome to PSN Reborn', style: Theme.of(context).textTheme.displaySmall),
+          Text('Welcome to PSN Reborn',
+              style: Theme.of(context).textTheme.displaySmall),
           const SizedBox(height: 8),
-          const Text('Install PS3 firmware from a file you provide. Firmware is never bundled.'),
+          const Text(
+              'Install PS3 firmware from a file you provide. Firmware is never bundled.'),
           const SizedBox(height: 32),
-          ExpressiveCard(child: ListTile(leading: const Icon(Icons.folder_open_rounded), title: const Text('Install firmware manually'), subtitle: const Text('Choose PS3UPDAT.PUP and pass it to RPCS3.'), trailing: FilledButton(onPressed: installing ? null : chooseFirmware, child: const Text('Choose file')))),
-          if (message != null) Padding(padding: const EdgeInsets.only(top: 20), child: Text(message!)),
+          ExpressiveCard(
+              child: ListTile(
+                  leading: const Icon(Icons.folder_open_rounded),
+                  title: const Text('Install firmware manually'),
+                  subtitle:
+                      const Text('Choose PS3UPDAT.PUP and pass it to RPCS3.'),
+                  trailing: FilledButton(
+                      onPressed: installing ? null : chooseFirmware,
+                      child: const Text('Choose file')))),
+          if (message != null)
+            Padding(
+                padding: const EdgeInsets.only(top: 20), child: Text(message!)),
         ]),
       ),
     );

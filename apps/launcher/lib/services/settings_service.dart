@@ -9,6 +9,7 @@ class SettingsService {
       throw StateError('Could not save setup preference.');
     }
   }
+
   String get themeMode => preferences.getString('theme_mode') ?? 'system';
   Future<void> setThemeMode(String value) async {
     if (!await preferences.setString('theme_mode', value)) {

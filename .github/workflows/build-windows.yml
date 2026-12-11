@@ -26,8 +26,6 @@ jobs:
       - working-directory: apps/launcher
         run: flutter pub get && flutter analyze --fatal-infos --fatal-warnings && flutter test
   windows:
-    if: github.event_name != 'pull_request' || github.event.pull_request.changed_files > 0
-    needs: quality
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
@@ -42,17 +40,33 @@ jobs:
           pub-cache: true
       - name: Build launcher
         working-directory: apps/launcher
-        run: flutter pub get; flutter create --platforms=windows --no-pub .; flutter build windows --release
+        run: |
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency validation failed' }
+          flutter test
+          if ($LASTEXITCODE -ne 0) { throw 'Windows tests failed' }
+          flutter build windows --release
+          if ($LASTEXITCODE -ne 0) { throw 'Launcher compilation failed' }
       - name: Build installer UI
         working-directory: apps/installer
-        run: flutter pub get; flutter create --platforms=windows --no-pub .; flutter build windows --release
+        run: |
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Installer dependency validation failed' }
+          flutter analyze --fatal-infos --fatal-warnings
+          if ($LASTEXITCODE -ne 0) { throw 'Installer analysis failed' }
+          flutter build windows --release
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
       - name: Download official RPCS3
+        if: github.event_name != 'pull_request'
         run: powershell -File scripts/download_rpcs3.ps1 -OutputDirectory $env:RUNNER_TEMP\rpcs3
       - name: Package distribution
+        if: github.event_name != 'pull_request'
         run: powershell -File scripts/package_windows.ps1 -LauncherBuild apps/launcher/build/windows/x64/runner/Release -Rpcs3Payload $env:RUNNER_TEMP\rpcs3\payload -OutputDirectory dist
       - name: Verify package
+        if: github.event_name != 'pull_request'
         run: powershell -File scripts/verify_package.ps1 -PackageDirectory dist
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: PSN-Reborn-Windows-x64
           path: dist/*

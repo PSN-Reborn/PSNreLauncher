@@ -23,7 +23,8 @@ class Rpcs3Service {
   bool _busy = false;
 
   Directory get emulatorDirectory => Directory('${root.path}/rpcs3');
-  Directory get dataDirectory => Directory('${emulatorDirectory.path}/dev_hdd0');
+  Directory get dataDirectory =>
+      Directory('${emulatorDirectory.path}/dev_hdd0');
   File get firmwareVersionFile =>
       File('${emulatorDirectory.path}/dev_flash/vsh/etc/version.txt');
 
@@ -48,7 +49,8 @@ class Rpcs3Service {
     String? version;
     final manifest = File('${root.path}/rpcs3.json');
     if (await manifest.exists()) {
-      final data = jsonDecode(await manifest.readAsString()) as Map<String, dynamic>;
+      final data =
+          jsonDecode(await manifest.readAsString()) as Map<String, dynamic>;
       version = data['tag'] as String?;
     }
     return Rpcs3Status(
