@@ -49,6 +49,9 @@ jobs:
         shell: pwsh
         run: |
           $root = "$env:RUNNER_TEMP/firmware-root-cause/launcher/PSN-Reborn"
+          New-Item -ItemType Directory -Force $root | Out-Null
+          Copy-Item "$env:RUNNER_TEMP/firmware-root-cause/packaged/PSN-Reborn/rpcs3" "$root/rpcs3" -Recurse -Force
+          Remove-Item "$root/rpcs3/dev_flash" -Recurse -Force -ErrorAction SilentlyContinue
           $env:PSN_FIRMWARE_TEST_ROOT = $root
           $env:PSN_FIRMWARE_TEST_PUP = "$env:RUNNER_TEMP/firmware-root-cause/PS3UPDAT.PUP"
           $env:PSN_FIRMWARE_REPORT = "$env:RUNNER_TEMP/firmware-root-cause/report/launcher-service"

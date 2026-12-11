@@ -46,7 +46,7 @@ foreach ($directory in @($official, $packaged, "$Root/launcher/PSN-Reborn/rpcs3"
   } | Export-Csv "$report/$label-files.csv" -NoTypeInformation
 }
 
-function Run-Scenario([string]$Name, [string]$Directory) {
+function Run-Scenario([string]$Name, [string]$Directory, [string[]]$Arguments = @('--headless', '--installfw')) {
   $scenario = Join-Path $report $Name
   New-Item -ItemType Directory -Force "$scenario/log" | Out-Null
   New-Item -ItemType Directory -Force "$scenario/home" | Out-Null
@@ -55,7 +55,9 @@ function Run-Scenario([string]$Name, [string]$Directory) {
   $envBefore | Set-Content "$scenario/environment.txt"
   Set-Content "$scenario/working-directory.txt" $Directory
   New-Item -ItemType Directory -Force "$Directory/log" | Out-Null
-  $process = Start-Process $exe -ArgumentList "--headless --installfw `"$pup`"" -WorkingDirectory $Directory -PassThru -RedirectStandardOutput "$scenario/stdout.log" -RedirectStandardError "$scenario/stderr.log"
+  $argumentList = @($Arguments | ForEach-Object { if ($_ -eq '__PUP__') { $pup } else { $_ } })
+  $argumentList | ConvertTo-Json | Set-Content "$scenario/arguments.json"
+  $process = Start-Process $exe -ArgumentList $argumentList -WorkingDirectory $Directory -PassThru -RedirectStandardOutput "$scenario/stdout.log" -RedirectStandardError "$scenario/stderr.log"
   $modules = @{}
   $watch = [Diagnostics.Stopwatch]::StartNew()
   while (!$process.WaitForExit(100)) {
@@ -102,11 +104,15 @@ function Run-Scenario([string]$Name, [string]$Directory) {
 $directDir = Join-Path $Root 'direct'
 New-Item -ItemType Directory -Force $directDir | Out-Null
 Copy-Item "$official/*" $directDir -Recurse -Force
-$directResult = Run-Scenario 'direct-official' $directDir
+$directResult = Run-Scenario 'direct-official-headless' $directDir @('--headless', '--installfw', '__PUP__')
+$guiDir = Join-Path $Root 'direct-gui'
+New-Item -ItemType Directory -Force $guiDir | Out-Null
+Copy-Item "$official/*" $guiDir -Recurse -Force
+$guiResult = Run-Scenario 'direct-official-gui' $guiDir @('--installfw', '__PUP__')
 $packagedResult = Run-Scenario 'packaged-copy' $packaged
 Get-FileHash "$directDir/rpcs3.exe", "$packaged/rpcs3.exe" -Algorithm SHA256 | Format-List | Set-Content "$report/executable-hashes.txt"
 Get-WinEvent -FilterHashtable @{ LogName='Application'; StartTime=(Get-Date).AddMinutes(-20) } -ErrorAction SilentlyContinue |
   Where-Object { $_.Message -match 'rpcs3|0xc0000409|stack|dll' } |
   Format-List TimeCreated,ProviderName,Id,Message | Set-Content "$report/windows-events.txt"
-"Direct: $directResult`nPackaged: $packagedResult`nLauncher scenario: run Rpcs3Service with PSN_FIRMWARE_TEST_ROOT=$Root/launcher/PSN-Reborn and PSN_FIRMWARE_TEST_PUP=$pup" |
+"Direct headless: $directResult`nDirect GUI: $guiResult`nPackaged: $packagedResult`nLauncher scenario: run Rpcs3Service with PSN_FIRMWARE_TEST_ROOT=$Root/launcher/PSN-Reborn and PSN_FIRMWARE_TEST_PUP=$pup" |
   Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
