@@ -107,6 +107,7 @@ class Rpcs3Service {
     if (_busy) throw StateError('RPCS3 is already starting or running.');
     _busy = true;
     try {
+      await Directory('${exe.parent.path}/log').create(recursive: true);
       final process = await Process.start(
         exe.path,
         arguments,
@@ -139,6 +140,7 @@ class Rpcs3Service {
     if (_busy) throw StateError('Close RPCS3 before installing firmware.');
     _busy = true;
     try {
+      await Directory('${exe.parent.path}/log').create(recursive: true);
       final process = await Process.start(
         exe.path,
         ['--headless', '--installfw', pup.absolute.path],
@@ -156,7 +158,7 @@ class Rpcs3Service {
         process.kill();
         await process.exitCode;
         throw StateError('Firmware installation exceeded ten minutes. '
-            'RPCS3 was stopped. Check rpcs3/RPCS3.log before retrying.');
+            'RPCS3 was stopped. Check rpcs3/log/RPCS3.log before retrying.');
       } finally {
         await output;
       }

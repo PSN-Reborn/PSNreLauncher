@@ -31,6 +31,7 @@ try {
     } finally { $stream.Dispose() }
     Get-FileHash $pup -Algorithm SHA256 | Format-List | Out-File "$diagnostics/firmware-hash.txt"
     $exe = Join-Path $EmulatorDirectory 'rpcs3.exe'
+    New-Item -ItemType Directory -Force (Join-Path $EmulatorDirectory 'log') | Out-Null
     $process = Start-Process $exe -ArgumentList "--headless --installfw `"$pup`"" -WorkingDirectory $EmulatorDirectory -PassThru -RedirectStandardOutput "$diagnostics/stdout.log" -RedirectStandardError "$diagnostics/stderr.log"
     if (!$process.WaitForExit(600000)) { throw 'RPCS3 firmware installation exceeded ten minutes.' }
     $process.Refresh()
@@ -48,7 +49,7 @@ try {
     throw
 } finally {
     if ($process -and !$process.HasExited) { $process.Kill($true); $process.WaitForExit() }
-    $nativeLog = Join-Path $EmulatorDirectory 'RPCS3.log'
+    $nativeLog = Join-Path $EmulatorDirectory 'log/RPCS3.log'
     if (Test-Path $nativeLog) {
         Copy-Item $nativeLog "$diagnostics/RPCS3.log"
     }
