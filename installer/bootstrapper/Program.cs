@@ -34,6 +34,24 @@ internal static class Program
                 Upgrade(args[1]);
                 return 0;
             }
+            if (args.Length == 3 && args[0] == "--upgrade-after-exit")
+            {
+                var processId = int.Parse(args[2]);
+                Process? launcher;
+                try { launcher = Process.GetProcessById(processId); }
+                catch (ArgumentException) { launcher = null; } // Already exited.
+                using (launcher)
+                {
+                    if (launcher != null && !launcher.WaitForExit(120000))
+                        throw new IOException("Launcher did not close. Update was not applied.");
+                }
+                Upgrade(args[1]);
+                Process.Start(new ProcessStartInfo(Path.Combine(args[1], "psn_reborn.exe"))
+                {
+                    WorkingDirectory = args[1], UseShellExecute = false,
+                });
+                return 0;
+            }
             if (args.Length == 2 && args[0] == "--verify-payload")
             {
                 ExtractResource("payload.zip", args[1]);
@@ -45,7 +63,7 @@ internal static class Program
         catch (Exception error)
         {
             Console.Error.WriteLine(error);
-            if (args.Length == 0 || args[0] == "--uninstall")
+            if (args.Length == 0 || args[0] == "--uninstall" || args[0] == "--upgrade-after-exit")
                 MessageBox(IntPtr.Zero, error.Message, "PSN Reborn Setup", 0x10);
             return 1;
         }

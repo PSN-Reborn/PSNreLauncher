@@ -153,6 +153,7 @@ class _UpdateCardState extends ConsumerState<_UpdateCard> {
   DownloadTask? task;
   String? message;
   bool checking = false;
+  bool applying = false;
 
   Future<void> check() async {
     setState(() {
@@ -177,13 +178,18 @@ class _UpdateCardState extends ConsumerState<_UpdateCard> {
 
   Future<void> downloadAndApply() async {
     final info = release;
-    if (info == null) return;
-    final directory = await getApplicationSupportDirectory();
-    final destination = File(
-      '${directory.path}/updates/${info.version}/PSN-Reborn-Setup-x64.exe',
-    );
+    if (info == null || applying) return;
+    setState(() => applying = true);
     try {
-      if (await destination.exists()) await destination.delete();
+    final target = File(Platform.resolvedExecutable).parent.path;
+    if (!await File('$target/installation.json').exists()) {
+      throw StateError('Portable installations require manual ZIP replacement.');
+    }
+    final directory = await getApplicationSupportDirectory();
+    if (!mounted) return;
+    final destination = File(
+      '${directory.path}/updates/${DateTime.now().microsecondsSinceEpoch}/PSN-Reborn-Setup-x64.exe',
+    );
       final next = ref.read(downloadQueueProvider).enqueue(info.assetUrl, destination);
       setState(() => task = next);
       await next.finished;
@@ -192,11 +198,14 @@ class _UpdateCardState extends ConsumerState<_UpdateCard> {
         setState(() => message = 'Update download ${next.state.name}: ${next.error}');
         return;
       }
-      final target = File(Platform.resolvedExecutable).parent.path;
-      await Process.start(destination.path, ['--upgrade', target], mode: ProcessStartMode.detached);
+      await UpdateService.verifyInstaller(destination, info.digest);
+      if (!mounted) return;
+      await Process.start(destination.path, ['--upgrade-after-exit', target, '$pid'], mode: ProcessStartMode.detached);
       exit(0);
     } catch (error) {
       if (mounted) setState(() => message = 'Update failed: $error');
+    } finally {
+      if (mounted) setState(() => applying = false);
     }
   }
 
@@ -214,12 +223,12 @@ class _UpdateCardState extends ConsumerState<_UpdateCard> {
         if (message != null) SelectableText(message!),
         Wrap(spacing: 12, children: [
           FilledButton.tonal(
-            onPressed: checking ? null : check,
+            onPressed: checking || applying ? null : check,
             child: Text(checking ? 'Checking…' : 'Check for updates'),
           ),
           if (release != null)
             FilledButton(
-              onPressed: currentTask?.state == DownloadState.downloading
+              onPressed: applying
                   ? null
                   : downloadAndApply,
               child: const Text('Download & apply update'),
