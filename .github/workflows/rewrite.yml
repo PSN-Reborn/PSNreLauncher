@@ -99,7 +99,13 @@ jobs:
         run: ./scripts/build_installer.ps1 -PackageDirectory dist -AvaloniaInstaller
       - name: Smoke test install, upgrade handoff, rollback and uninstall
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
-        run: ./scripts/smoke_installer.ps1 -PackageDirectory dist -LauncherName PSNReborn.Desktop.exe
+        run: |
+          $previous = Join-Path $env:RUNNER_TEMP 'PSN-Reborn-Setup-v0.1.0.exe'
+          Invoke-WebRequest 'https://github.com/PSN-Reborn/PSNreLauncher/releases/download/v0.1.0/PSN-Reborn-Setup-x64.exe' -OutFile $previous
+          if ((Get-FileHash $previous -Algorithm SHA256).Hash -ne '2A238F022F8764DBC2B4A504FE578A6998741EFEF7B7C6C71446BE1CE11F9514') {
+            throw 'Published v0.1.0 Setup SHA-256 mismatch.'
+          }
+          ./scripts/smoke_installer.ps1 -PackageDirectory dist -LauncherName PSNReborn.Desktop.exe -PreviousSetup $previous
       - name: Install verified Windows RPCS3 runtime prerequisites
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: |

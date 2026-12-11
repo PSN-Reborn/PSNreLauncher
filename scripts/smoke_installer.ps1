@@ -1,13 +1,19 @@
-param([string]$PackageDirectory = 'dist', [string]$LauncherName = 'psn_reborn.exe')
+param([string]$PackageDirectory = 'dist', [string]$LauncherName = 'psn_reborn.exe', [string]$PreviousSetup)
 $ErrorActionPreference = 'Stop'
 $setup = (Resolve-Path "$PackageDirectory/PSN-Reborn-Setup-x64.exe").Path
 $target = Join-Path $env:RUNNER_TEMP ('PSN Reborn Unicode ' + [char]0x6D4B + [char]0x8BD5)
-$install = Start-Process $setup -ArgumentList "--install `"$target`" --desktop --start-menu" -Wait -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/install-output.log" -RedirectStandardError "$env:RUNNER_TEMP/install-error.log"
+$initialSetup = $setup
+$initialLauncher = $LauncherName
+if ($PreviousSetup) {
+    $initialSetup = (Resolve-Path -LiteralPath $PreviousSetup).Path
+    $initialLauncher = 'psn_reborn.exe'
+}
+$install = Start-Process $initialSetup -ArgumentList "--install `"$target`" --desktop --start-menu" -Wait -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/install-output.log" -RedirectStandardError "$env:RUNNER_TEMP/install-error.log"
 if ($install.ExitCode -ne 0) {
     Get-Content "$env:RUNNER_TEMP/install-error.log"
     throw "Install smoke test failed: $($install.ExitCode)"
 }
-foreach ($file in @($LauncherName, 'rpcs3/rpcs3.exe', 'Uninstall.exe', 'installation.json')) {
+foreach ($file in @($initialLauncher, 'rpcs3/rpcs3.exe', 'Uninstall.exe', 'installation.json')) {
     if (!(Test-Path "$target/$file")) { throw "Installed file missing: $file" }
 }
 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PSNReborn'
@@ -22,6 +28,12 @@ Set-Content "$target/rpcs3/dev_hdd0/home/00000001/savedata/preserve.txt" 'User s
 $upgrade = Start-Process $setup -ArgumentList "--upgrade `"$target`"" -Wait -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/upgrade-output.log" -RedirectStandardError "$env:RUNNER_TEMP/upgrade-error.log"
 Get-Content "$env:RUNNER_TEMP/upgrade-error.log"
 if ($upgrade.ExitCode -ne 0) { throw "Upgrade failed: $($upgrade.ExitCode)" }
+if ($PreviousSetup) {
+    if ((Test-Path "$target/$initialLauncher") -or !(Test-Path "$target/$LauncherName")) {
+        throw 'Upgrade did not replace the published Flutter launcher with the packaged Avalonia launcher.'
+    }
+    Write-Output 'Upgraded installed official v0.1.0 to packaged Avalonia 2.0.'
+}
 if ((Get-Content "$target/rpcs3/dev_hdd0/home/00000001/savedata/preserve.txt") -ne 'User save sentinel') { throw 'Upgrade altered user data.' }
 if ($LauncherName -eq 'PSNReborn.Desktop.exe') {
     function Wait-LauncherWindow($process) {
