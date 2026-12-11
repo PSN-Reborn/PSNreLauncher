@@ -30,10 +30,11 @@ void main() {
         onLater: () => fail('Completion must not defer setup.'),
       ),
     ));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Finish setup'), 300);
-    await tester.tap(find.text('Finish setup'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
+    final finish = find.widgetWithText(FilledButton, 'Finish setup');
+    await tester.ensureVisible(finish);
+    await tester.tap(finish);
+    await tester.pump(const Duration(milliseconds: 100));
     expect(completed, isTrue);
   });
   testWidgets('setup requires detected firmware and permits explicit deferral',
@@ -54,8 +55,7 @@ void main() {
         deferred = true;
       },
     )));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Finish setup'), 300);
+    await tester.pump(const Duration(milliseconds: 100));
     final finish = find.widgetWithText(FilledButton, 'Finish setup');
     expect(tester.widget<FilledButton>(finish).onPressed, isNull);
     await tester.ensureVisible(find.text('Set up later'));
