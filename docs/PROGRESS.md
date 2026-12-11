@@ -134,3 +134,20 @@ strict exit result, no arbitrary termination. Not yet connected to desktop or
 verified with official RPCS3. External RPCS3 process exclusion for updater remains
 outstanding. Next: inspect latest CI, connect lifecycle to game launch and firmware
 UI, add real process integration coverage, then downloads and transactional updates.
+
+`deb7ee8` connects Windows RPCS3 open/game/PKG/RAP actions and manual firmware
+guidance to Avalonia. Firmware UI deliberately directs users to RPCS3's supported
+GUI installer: the earlier GUI experiment timed out without completing, while
+headless invocation is known to crash after extraction. Desktop methods report
+nonzero process exits with diagnostic paths; no exit suppression exists.
+Integration test now launches a real OS child (`cmd.exe`/`/bin/sh`) and verifies
+working directory, stdout, stderr and exit code. Hosted run `48860760704`
+passed Windows and Ubuntu: 24 tests passed, 0 failed, 0 skipped on each.
+macOS was still queued when inspected. Earlier run `48859535880` passed all
+three platforms at `781cc2b`. These runs do not verify packaged RPCS3.
+
+Sony firmware download is restricted to one reviewed CDN path and pinned
+SHA-256. It streams with real progress, validates the PUP header and leaves
+installation to RPCS3's GUI. No Sony firmware is bundled. This download flow
+awaits hosted verification. A verified automatic installer, ISO import,
+download queue/resume/history, and release packaging remain open.

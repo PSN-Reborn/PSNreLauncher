@@ -47,10 +47,13 @@
             <TextBlock Text="PS3 firmware" Classes="section" />
             <TextBlock Text="Download PS3UPDAT.PUP from Sony support. In RPCS3, choose File &gt; Install Firmware and select the file. Close RPCS3 after installation to refresh detection." TextWrapping="Wrap" />
             <WrapPanel>
+              <Button x:Name="DownloadFirmwareButton" Content="Download from Sony" Click="DownloadFirmware" IsVisible="{Binding IsWindowsBundle}" Margin="0,0,12,12" />
+              <Button x:Name="CancelFirmwareButton" Content="Cancel download" Click="CancelFirmwareDownload" IsVisible="False" Classes="tonal" Margin="0,0,12,12" />
               <Button Content="Sony support" Click="OpenSonySupport" Margin="0,0,12,12" />
               <Button Content="Open RPCS3" Click="OpenRpcs3" IsVisible="{Binding IsWindowsBundle}" Margin="0,0,12,12" />
               <Button Content="Check files" Classes="tonal" Click="CheckFirmware" IsVisible="{Binding IsWindowsBundle}" />
             </WrapPanel>
+            <ProgressBar x:Name="FirmwareProgress" IsVisible="False" Minimum="0" Maximum="100" />
           </StackPanel></Border>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsSettings}" Spacing="24">

@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
+using PSNReborn.Core.Downloads;
 using PSNReborn.Core.Emulation;
 using PSNReborn.Core.Firmware;
 using PSNReborn.Core.Library;
@@ -16,16 +17,18 @@ public sealed partial class MainWindow : Window
     private readonly MainViewModel model;
     private readonly Rpcs3Installation? installation;
     private readonly Rpcs3Process? emulator;
+    private readonly string supportDirectory;
+    private CancellationTokenSource? firmwareDownload;
 
     public MainWindow()
     {
         InitializeComponent();
-        var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PSNReborn");
-        var settings = new SettingsStore(Path.Combine(directory, "settings.json"));
+        supportDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PSNReborn");
+        var settings = new SettingsStore(Path.Combine(supportDirectory, "settings.json"));
         if (OperatingSystem.IsWindows())
         {
             installation = Rpcs3Installation.WindowsBundle(AppContext.BaseDirectory);
-            emulator = new Rpcs3Process(installation, Path.Combine(directory, "rpc-output"));
+            emulator = new Rpcs3Process(installation, Path.Combine(supportDirectory, "rpc-output"));
             model = new MainViewModel(settings, Path.Combine(installation.DataDirectory, "dev_hdd0", "game"),
                 Path.Combine(AppContext.BaseDirectory, "games"));
         }
@@ -35,6 +38,7 @@ public sealed partial class MainWindow : Window
         }
         DataContext = model;
         Opened += Initialize;
+        Closed += (_, _) => firmwareDownload?.Cancel();
     }
 
     private async void Initialize(object? sender, EventArgs args) => await ExecuteAsync(async () =>
@@ -105,12 +109,53 @@ public sealed partial class MainWindow : Window
 
     private async void OpenSonySupport(object? sender, RoutedEventArgs args) => await ExecuteAsync(() =>
     {
-        using var browser = Process.Start(new ProcessStartInfo("https://www.playstation.com/en-us/support/hardware/ps3/system-software/")
+        using var browser = Process.Start(new ProcessStartInfo(FirmwareSource.SupportPage.AbsoluteUri)
         {
             UseShellExecute = true
         });
         return Task.CompletedTask;
     });
+
+    private async void DownloadFirmware(object? sender, RoutedEventArgs args) => await ExecuteAsync(async () =>
+    {
+        if (firmwareDownload is not null)
+            return;
+        using var cancellation = new CancellationTokenSource();
+        firmwareDownload = cancellation;
+        DownloadFirmwareButton.IsEnabled = false;
+        CancelFirmwareButton.IsVisible = true;
+        FirmwareProgress.IsVisible = true;
+        FirmwareProgress.IsIndeterminate = true;
+        model.Report("Finding firmware on Sony support…");
+        try
+        {
+            using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+            var destination = Path.Combine(supportDirectory, "downloads", Guid.NewGuid().ToString("N"), "PS3UPDAT.PUP");
+            var progress = new Progress<DownloadProgress>(value =>
+            {
+                if (firmwareDownload != cancellation)
+                    return;
+                FirmwareProgress.IsIndeterminate = value.Fraction is null;
+                FirmwareProgress.Value = Math.Clamp(value.Fraction.GetValueOrDefault() * 100, 0, 100);
+                model.Report($"Downloading: {value.Received / 1048576d:F1} MiB received · {value.BytesPerSecond / 1048576d:F1} MiB/s");
+            });
+            await new FirmwareSource(client).DownloadAsync(destination, progress, cancellation.Token);
+            model.Report($"Verified download: {destination}{Environment.NewLine}Open RPCS3 and choose File > Install Firmware to install this file.");
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            model.Report("Firmware download cancelled. Select Download from Sony to retry.");
+        }
+        finally
+        {
+            firmwareDownload = null;
+            FirmwareProgress.IsVisible = false;
+            CancelFirmwareButton.IsVisible = false;
+            DownloadFirmwareButton.IsEnabled = true;
+        }
+    });
+
+    private void CancelFirmwareDownload(object? sender, RoutedEventArgs args) => firmwareDownload?.Cancel();
 
     private async void CheckFirmware(object? sender, RoutedEventArgs args) => await ExecuteAsync(ReportFirmwareFilesAsync);
 
