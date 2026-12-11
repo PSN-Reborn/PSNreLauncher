@@ -101,3 +101,13 @@ PSN Material styling. This is not yet full visual parity: accent palettes, motio
 responsive navigation, focus treatments and remaining controls/screens need work.
 Brand asset remains linked to original file until safe final cleanup.
 No desktop build, screenshots or runtime verification claimed yet.
+
+Core verification: run `48840801038` at `326c3f8` passed Windows and Ubuntu
+jobs for settings and library. macOS was queued when superseded by desktop push.
+Desktop commit `0d0b65c` is in hosted run `48841275806`; result pending.
+
+Firmware port now separates file validity, installer exit, fresh-process
+recognition and restart exit. A recognized firmware with `0xC0000409` cannot
+produce success. Synthetic regression fixtures contain no Sony firmware.
+This is outcome/validation logic only; RPCS3 invocation and real-PUP runtime
+acceptance still need implementation and verification.
