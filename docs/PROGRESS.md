@@ -179,3 +179,7 @@ interrupted tasks as cancelled, serializes writes, supports cancel/retry, keeps
 one worker, and retains failure messages. Tests cover completion restoration and
 corrupt-history preservation. Resume/range requests and desktop queue UI remain
 open.
+
+Follow-up fixes make cancellation per active task, prevent queue races, avoid
+disposing shared cancellation state while worker is active, and keep persistence
+safe during shutdown. Hosted verification of this correction is pending.
