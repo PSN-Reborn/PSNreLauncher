@@ -1,7 +1,7 @@
 param([string]$PackageDirectory = 'dist', [string]$LauncherName = 'psn_reborn.exe')
 $ErrorActionPreference = 'Stop'
 $setup = (Resolve-Path "$PackageDirectory/PSN-Reborn-Setup-x64.exe").Path
-$target = Join-Path $env:RUNNER_TEMP 'PSN Reborn Unicode 测试'
+$target = Join-Path $env:RUNNER_TEMP ('PSN Reborn Unicode ' + [char]0x6D4B + [char]0x8BD5)
 $install = Start-Process $setup -ArgumentList "--install `"$target`" --desktop --start-menu" -Wait -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/install-output.log" -RedirectStandardError "$env:RUNNER_TEMP/install-error.log"
 if ($install.ExitCode -ne 0) {
     Get-Content "$env:RUNNER_TEMP/install-error.log"

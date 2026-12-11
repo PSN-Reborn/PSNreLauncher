@@ -208,3 +208,8 @@ retention. Packaging uploads both artifacts with SHA-256 only after the checks
 pass. Run `48882311829` is the first hosted validation of this installer path.
 Pushes no longer cancel in-flight package checks. Interactive setup, license
 review and visual parity remain open.
+
+Earlier run `48881983755` downloaded the pinned RPCS3 and created the ZIP,
+then stopped in the verifier because PowerShell treated `-and` as a
+`Test-Path` parameter. The current verifier uses an explicit `-RequireSetup`
+switch and verifies both checksums in the final packaging step.

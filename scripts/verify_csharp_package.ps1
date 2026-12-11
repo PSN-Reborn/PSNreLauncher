@@ -16,7 +16,7 @@ foreach ($line in Get-Content $sums) {
   $verified[$name] = $actual
 }
 if (!$verified.ContainsKey('PSN-Reborn-Windows-x64.zip')) { throw 'Portable ZIP checksum missing.' }
-if ($RequireSetup -and !$verified.ContainsKey('PSN-Reborn-Setup-x64.exe')) {
+if ($RequireSetup -and (-not $verified.ContainsKey('PSN-Reborn-Setup-x64.exe'))) {
   throw 'Setup.exe checksum missing.'
 }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -31,7 +31,7 @@ try {
   }
 } finally { $archive.Dispose() }
 
-$extract = Join-Path $env:RUNNER_TEMP ('PSN Reborn 日本語 ' + [guid]::NewGuid().ToString('N'))
+$extract = Join-Path $env:RUNNER_TEMP ('PSN Reborn ' + [char]0x65E5 + [char]0x672C + [char]0x8A9E + ' ' + [guid]::NewGuid().ToString('N'))
 try {
   Expand-Archive -LiteralPath $zip -DestinationPath $extract
   $rpcs3 = Join-Path $extract 'PSN-Reborn/rpcs3'
