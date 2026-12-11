@@ -79,6 +79,10 @@ function Run-Scenario([string]$Name, [string]$Directory) {
     $path = Join-Path $Directory $file
     if (Test-Path $path) { Get-FileHash $path -Algorithm SHA256 | Format-List | Add-Content "$scenario/result.txt" }
   }
+  $restart = Start-Process $exe -ArgumentList '--headless', '--no-gui' -WorkingDirectory $Directory -PassThru
+  if (!$restart.WaitForExit(15000)) { $restart.Kill($true); $restart.WaitForExit() }
+  "Fresh restart exit code: $($restart.ExitCode)" | Add-Content "$scenario/result.txt"
+  if (Test-Path "$Directory/log/RPCS3.log") { Copy-Item "$Directory/log/RPCS3.log" "$scenario/RPCS3-after-restart.log" }
   if (Test-Path "$Directory/log/RPCS3.log") { Copy-Item "$Directory/log/RPCS3.log" "$scenario/RPCS3.log" }
   $scenario
 }
