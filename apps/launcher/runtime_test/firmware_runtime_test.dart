@@ -15,7 +15,8 @@ void main() {
     final service = Rpcs3Service(root: root);
     expect(service.executable, isNotNull);
     expect(await service.hasFirmware(), isFalse);
-    final selected = await File(pupPath).copy('${root.path}/PS3 firmware 测试.PUP');
+    final selected =
+        await File(pupPath).copy('${root.path}/PS3 firmware 测试.PUP');
     addTearDown(() => selected.delete());
     await service.installFirmware(selected);
     expect(await service.hasFirmware(), isTrue);

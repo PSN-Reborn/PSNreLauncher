@@ -139,16 +139,36 @@ class Rpcs3Service {
     if (_busy) throw StateError('Close RPCS3 before installing firmware.');
     _busy = true;
     try {
-      final result = await Process.run(
+      final process = await Process.start(
         exe.path,
         ['--headless', '--installfw', pup.absolute.path],
         workingDirectory: exe.parent.path,
         runInShell: false,
       );
-      if (result.exitCode != 0 || !await hasFirmware()) {
+      final output = Future.wait<void>([
+        process.stdout.drain<void>(),
+        process.stderr.drain<void>(),
+      ]);
+      late int code;
+      try {
+        code = await process.exitCode.timeout(const Duration(minutes: 10));
+      } on TimeoutException {
+        process.kill();
+        await process.exitCode;
+        throw StateError('Firmware installation exceeded ten minutes. '
+            'RPCS3 was stopped. Check rpcs3/RPCS3.log before retrying.');
+      } finally {
+        await output;
+      }
+      if (code == -1073741515 || code == 3221225781) {
+        throw StateError('RPCS3 cannot start because a required DLL is missing. '
+            'Install the current Vulkan runtime or GPU driver and Microsoft '
+            'Visual C++ x64 Redistributable, then retry.');
+      }
+      if (code != 0 || !await hasFirmware()) {
         throw StateError(
           'Firmware installation could not be verified. '
-          'RPCS3 exit code: ${result.exitCode}. '
+          'RPCS3 exit code: $code. '
           'Use File > Install Firmware in RPCS3 for diagnostic details.',
         );
       }
