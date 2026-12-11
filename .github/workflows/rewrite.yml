@@ -60,7 +60,10 @@ jobs:
       - name: Publish C# launcher
         run: dotnet publish src/PSNReborn.Desktop/PSNReborn.Desktop.csproj -c Release -r win-x64 --self-contained true -o $env:RUNNER_TEMP\launcher
       - name: Download pinned official RPCS3
-        run: ./scripts/download_rpcs3.ps1 -OutputDirectory $env:RUNNER_TEMP\rpcs3
+        run: >-
+          ./scripts/download_rpcs3.ps1 -OutputDirectory $env:RUNNER_TEMP\rpcs3
+          -Tag build-33afa21ffc9df88724b54fe610661dff569353ef
+          -ExpectedSha256 5D92183594E983C454C296B87EE41FDADFC7C714A9A7D9F5B7DA87D9295A497C
       - name: Build portable ZIP
         run: ./scripts/package_windows.ps1 -LauncherBuild $env:RUNNER_TEMP\launcher -Rpcs3Payload $env:RUNNER_TEMP\rpcs3\payload -OutputDirectory dist
       - name: Verify C# portable ZIP

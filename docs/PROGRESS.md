@@ -148,8 +148,10 @@ three platforms at `781cc2b`. These runs do not verify packaged RPCS3.
 
 Sony firmware download is restricted to one reviewed CDN path and pinned
 SHA-256. It streams with real progress, validates the PUP header and leaves
-installation to RPCS3's GUI. No Sony firmware is bundled. This download flow
-awaits hosted verification. A verified automatic installer, ISO import,
+installation to RPCS3's GUI. No Sony firmware is bundled. Hosted run
+`48861282169` passed format/build/tests on Windows, Ubuntu and macOS; the
+Windows job passed 29 tests. This does not exercise Sony's live download.
+A verified automatic installer, ISO import,
 download queue/resume/history, and release packaging remain open.
 
 C# RPCS3 updater transaction now validates manifest ownership and SHA-256,
@@ -158,4 +160,11 @@ staged sibling directories, verifies post-swap content, and restores original
 directory on validation failure. Tests cover preservation, modified owned-file
 refusal, traversal refusal, and post-swap rollback. It accepts extracted trusted
 payloads; 7z extraction, release metadata verification, process exclusion, and
-installer packaging remain open.
+installer packaging remain open. Hosted run `48862339618` passed all three
+matrix jobs; Windows job `150256355438` passed 33 tests, none failed or skipped.
+
+Rewrite workflow now publishes a self-contained Windows x64 Avalonia payload,
+downloads and hashes official RPCS3 `0.0.44-20769` against the reviewed pin,
+and produces a ZIP checked after Unicode-path extraction. Checksum and RPCS3
+ownership verification are gated before artifact upload. This is a portable
+candidate; setup, GUI runtime, and license review still need acceptance.
