@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory)][string]$DiagnosticsDirectory
 )
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
 $element = [Windows.Automation.AutomationElement]
 $type = [Windows.Automation.ControlType]
 
@@ -19,7 +19,7 @@ function Find-Rpcs3Control($root, [string]$name, $controlType, [int]$seconds = 3
     do {
         if ($process.HasExited) { throw "RPCS3 exited while waiting for '$name': $($process.ExitCode)." }
         $control = $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
-        if ($control) { return $control }
+        if ($control -and $control.Current.IsEnabled) { return $control }
         Start-Sleep -Milliseconds 200
     } while ($deadline.Elapsed.TotalSeconds -lt $seconds)
     throw "RPCS3 control not found: $name"
@@ -38,10 +38,12 @@ try {
     $desktop = $element::RootElement
     $welcome = Find-Rpcs3Control $desktop 'Welcome to RPCS3' $type::Window
     $agreement = Find-Rpcs3Control $welcome 'I have read the Quickstart guide' $type::CheckBox
-    $agreement.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
+    # RPCS3 enables Continue on Qt's clicked signal. UIA Toggle changes the
+    # check state without sending that signal, so use normal keyboard input.
+    $agreement.SetFocus()
+    [Windows.Forms.SendKeys]::SendWait(' ')
     Invoke-Control (Find-Rpcs3Control $welcome 'Continue' $type::Button)
 
-    Invoke-Control (Find-Rpcs3Control $desktop 'Continue' $type::Button)
     $fileMenu = Find-Rpcs3Control $desktop 'File' $type::MenuItem 60
     $pattern = $null
     if ($fileMenu.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) {
