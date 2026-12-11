@@ -101,8 +101,10 @@ class _InstallerPageState extends State<InstallerPage> {
       await Process.start(
         '${destination.text}\\psn_reborn.exe',
         [],
+        workingDirectory: destination.text,
         mode: ProcessStartMode.detached,
       );
+      exit(0);
     } catch (failure) {
       if (mounted) setState(() => error = '$failure');
     }
