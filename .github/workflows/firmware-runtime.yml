@@ -23,22 +23,29 @@ jobs:
       - name: Retrieve official RPCS3
         run: ./scripts/download_rpcs3.ps1 -OutputDirectory "$env:RUNNER_TEMP/rpcs3-runtime"
       - name: Provide Vulkan loader for headless runner
+        timeout-minutes: 5
         shell: pwsh
         run: |
           $sdk = Join-Path $env:RUNNER_TEMP 'vulkan-sdk.exe'
-          Invoke-WebRequest 'https://sdk.lunarg.com/sdk/download/1.4.363.1/windows/vulkansdk-windows-X64-1.4.363.1.exe' -OutFile $sdk
+          Invoke-WebRequest 'https://sdk.lunarg.com/sdk/download/1.4.363.0/windows/VulkanRT-X64-1.4.363.0-Installer.exe' -OutFile $sdk
+          if ((Get-FileHash $sdk -Algorithm SHA256).Hash -ne '3F03BDA2522D1D10D05461CE8A47364F9AF6F5DC8642B7C45E43943DBA164303') {
+            throw 'Vulkan runtime SHA-256 mismatch.'
+          }
           $signature = Get-AuthenticodeSignature $sdk
           if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'LunarG') {
             throw 'Vulkan SDK signature verification failed.'
           }
-          $result = Start-Process $sdk -ArgumentList '--accept-licenses --default-answer --confirm-command install' -Wait -PassThru
+          $result = Start-Process $sdk -ArgumentList '/S' -PassThru
+          if (!$result.WaitForExit(180000)) {
+            Stop-Process -Id $result.Id -Force
+            throw 'Vulkan SDK installer exceeded three minutes.'
+          }
+          $result.Refresh()
           if ($result.ExitCode -ne 0) { throw "Vulkan SDK installation failed: $($result.ExitCode)" }
           $loader = Get-Item "$env:WINDIR/System32/vulkan-1.dll" -ErrorAction SilentlyContinue
           if (!$loader) {
-            $loader = Get-ChildItem 'C:/VulkanSDK' -Recurse -Filter vulkan-1.dll |
-              Where-Object FullName -match '\\(Bin|x64)\\vulkan-1\.dll$' | Select-Object -Last 1
+            throw 'Vulkan runtime x64 loader not found.'
           }
-          if (!$loader) { throw 'Vulkan SDK x64 loader not found.' }
           Copy-Item $loader.FullName "$env:RUNNER_TEMP/rpcs3-runtime/payload/vulkan-1.dll"
       - name: Download and install official firmware
         run: ./scripts/verify_firmware_runtime.ps1 -EmulatorDirectory "$env:RUNNER_TEMP/rpcs3-runtime/payload"
