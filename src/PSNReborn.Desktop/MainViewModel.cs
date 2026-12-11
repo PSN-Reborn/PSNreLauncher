@@ -30,6 +30,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public bool IsSettings => page == "Settings";
     public bool IsFirmware => page == "Firmware";
     public bool IsDownloads => page == "Downloads";
+    public bool IsAbout => page == "About";
     public bool IsSetup => page == "Setup";
     public bool SetupComplete => settings.SetupComplete;
     public bool IsWindowsBundle => OperatingSystem.IsWindows();
@@ -67,6 +68,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Changed(nameof(IsSettings));
         Changed(nameof(IsFirmware));
         Changed(nameof(IsDownloads));
+        Changed(nameof(IsAbout));
         Changed(nameof(IsSetup));
     }
 

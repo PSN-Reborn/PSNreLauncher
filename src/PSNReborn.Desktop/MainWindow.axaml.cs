@@ -85,6 +85,14 @@ public sealed partial class MainWindow : Window
         RefreshDownloads();
     }
 
+    private void ShowAbout(object? sender, RoutedEventArgs args) => model.Navigate("About");
+
+    private async void OpenProjectPage(object? sender, RoutedEventArgs args) => await ExecuteAsync(() =>
+    {
+        using var browser = Process.Start(new ProcessStartInfo("https://github.com/PSN-Reborn/PSNreLauncher") { UseShellExecute = true });
+        return Task.CompletedTask;
+    });
+
     private void RefreshDownloads()
     {
         if (!model.IsDownloads)

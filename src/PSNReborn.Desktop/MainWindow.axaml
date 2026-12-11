@@ -11,6 +11,7 @@
       <Button Classes="tonal" Content="Downloads" Click="ShowDownloads" />
       <Button Classes="tonal" Content="Setup" Click="ShowSetup" />
       <Button Classes="tonal" Content="Settings" Click="ShowSettings" />
+      <Button Classes="tonal" Content="About" Click="ShowAbout" />
     </StackPanel>
     <ScrollViewer Grid.Column="1">
       <StackPanel Margin="{StaticResource PagePadding}" Spacing="24">
@@ -96,6 +97,16 @@
               </StackPanel></Border>
             </DataTemplate></ItemsControl.ItemTemplate>
           </ItemsControl>
+        </StackPanel>
+        <StackPanel IsVisible="{Binding IsAbout}" Spacing="24">
+          <Border Classes="card"><StackPanel Spacing="12">
+            <TextBlock Text="PSN Reborn" Classes="title" />
+            <TextBlock Text="Version 2.0.0 · C# · Avalonia · Material 3 Expressive" TextWrapping="Wrap" />
+            <TextBlock Text="Windows distributions bundle official RPCS3. Firmware, games and game licenses are supplied separately. PSN Reborn does not contact Sony PSN." TextWrapping="Wrap" />
+            <TextBlock Text="Third-party notices" Classes="section" />
+            <TextBlock Text="Avalonia UI and SharpCompress use MIT licenses. See bundled RPCS3 license and upstream project notices for RPCS3 and its dependencies." TextWrapping="Wrap" />
+            <Button Content="Open project page" Click="OpenProjectPage" HorizontalAlignment="Left" />
+          </StackPanel></Border>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsSettings}" Spacing="24">
           <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="12">
