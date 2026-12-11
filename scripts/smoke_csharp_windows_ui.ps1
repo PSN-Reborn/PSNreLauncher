@@ -23,6 +23,17 @@ function Test-Window([string]$Executable, [string]$Title) {
     }
 }
 
+function Wait-ProcessTree([int]$RootId, [int]$TimeoutSeconds = 30) {
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $children = @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $RootId" -ErrorAction SilentlyContinue)
+        if ($children.Count -eq 0) { return }
+        Start-Sleep -Milliseconds 250
+    } while ($watch.Elapsed.TotalSeconds -lt $TimeoutSeconds)
+    $names = ($children | ForEach-Object Name) -join ', '
+    throw "RPCS3 child processes remained after clean exit: $names"
+}
+
 $root = (Resolve-Path -LiteralPath $PackageDirectory).Path
 $extract = Join-Path $env:RUNNER_TEMP ('PSN UI ' + [char]0x6D4B + [char]0x8BD5 + ' ' + [guid]::NewGuid().ToString('N'))
 Expand-Archive -LiteralPath (Join-Path $root 'PSN-Reborn-Windows-x64.zip') -DestinationPath $extract
@@ -38,6 +49,7 @@ try {
         if ($rpcs3.ExitCode -ne 0) { throw "Packaged RPCS3 version command exited with code $($rpcs3.ExitCode)." }
         Write-Output 'Packaged RPCS3 version command exited with code 0 from a Unicode path.'
     } finally {
+        Wait-ProcessTree $rpcs3.Id
         $rpcs3.Dispose()
     }
 } finally {
