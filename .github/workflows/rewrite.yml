@@ -83,9 +83,10 @@ jobs:
       - name: Exercise migration from upstream RPCS3 to fork
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: |
-          ./scripts/download_rpcs3.ps1 -OutputDirectory "$env:RUNNER_TEMP/rpcs3-previous" `
-            -Tag build-ffeb16fe1ec7a6a62ac317270dab20197b060ef9 `
-            -ExpectedSha256 587af363e9ec5213743163a4de6ba77911b038b1ddfe213da97893fa5556ce4a
+           ./scripts/download_rpcs3.ps1 -OutputDirectory "$env:RUNNER_TEMP/rpcs3-previous" `
+             -Tag build-ffeb16fe1ec7a6a62ac317270dab20197b060ef9 `
+             -ExpectedSha256 587af363e9ec5213743163a4de6ba77911b038b1ddfe213da97893fa5556ce4a `
+             -Repository RPCS3/rpcs3-binaries-win
           ./scripts/write_rpcs3_manifest.ps1 -PayloadDirectory "$env:RUNNER_TEMP/rpcs3-previous/payload"
           $env:PSN_RPC3_ARCHIVE_ROOT = "$env:RUNNER_TEMP\rpcs3"
           $env:PSN_RPC3_UPDATE_BASELINE = "$env:RUNNER_TEMP/rpcs3-previous/payload"
