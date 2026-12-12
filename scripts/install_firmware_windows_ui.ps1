@@ -78,9 +78,13 @@ try {
     if ($pickerHandle -eq [IntPtr]::Zero -or [PsnSmoke.FirmwareInput]::GetForegroundWindow() -ne $pickerHandle) {
         throw 'Firmware picker did not receive keyboard focus.'
     }
-    # The native picker exposes File name and Open as panes without UIA value or button patterns.
+    # Native picker exposes File name as pane 1148 without ValuePattern.
+    $fileNamePane = $picker.FindFirst([Windows.Automation.TreeScope]::Descendants,
+        [Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, '1148'))
+    if (!$fileNamePane) { throw 'Firmware picker file name pane not found.' }
+    Click-Rpcs3Control $fileNamePane
     [Windows.Forms.Clipboard]::SetText($Pup)
-    [Windows.Forms.SendKeys]::SendWait('%n^a^v{ENTER}')
+    [Windows.Forms.SendKeys]::SendWait('^a^v{ENTER}')
 
     $success = Find-Rpcs3Control $desktop 'Success!' $type::Window 180
     Click-Rpcs3Control (Find-Rpcs3Control $success 'OK' $type::Button)
