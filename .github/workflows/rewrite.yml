@@ -137,6 +137,7 @@ jobs:
           }
       - name: Open packaged launcher and setup windows
         if: ${{ !cancelled() && steps.rpcs3-runtime.outcome == 'success' }}
+        timeout-minutes: 20
         shell: powershell
         run: |
           $pup = Join-Path $env:RUNNER_TEMP 'PS3UPDAT.PUP'

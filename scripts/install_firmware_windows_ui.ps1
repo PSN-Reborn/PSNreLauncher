@@ -18,21 +18,28 @@ public static extern bool SetCursorPos(int x, int y);
 public static extern void mouse_event(uint flags, uint x, uint y, uint data, System.UIntPtr extra);
 '@
 
-function Find-Rpcs3Control($root, [string]$name, $controlType, [int]$seconds = 30) {
+function Find-Rpcs3Control($root, [string[]]$names, $controlType, [int]$seconds = 30) {
+    $nameConditions = [Windows.Automation.Condition[]]@($names | ForEach-Object {
+        [Windows.Automation.PropertyCondition]::new($element::NameProperty, $_)
+    })
+    $nameCondition = $nameConditions[0]
+    if ($nameConditions.Count -gt 1) {
+        $nameCondition = [Windows.Automation.OrCondition]::new($nameConditions)
+    }
     $conditions = [Windows.Automation.Condition[]]@(
         [Windows.Automation.PropertyCondition]::new($element::ProcessIdProperty, $process.Id),
-        [Windows.Automation.PropertyCondition]::new($element::NameProperty, $name),
+        $nameCondition,
         [Windows.Automation.PropertyCondition]::new($element::ControlTypeProperty, $controlType)
     )
     $condition = [Windows.Automation.AndCondition]::new($conditions)
     $deadline = [Diagnostics.Stopwatch]::StartNew()
     do {
-        if ($process.HasExited) { throw "RPCS3 exited while waiting for '$name': $($process.ExitCode)." }
+        if ($process.HasExited) { throw "RPCS3 exited while waiting for '$($names -join ', ')': $($process.ExitCode)." }
         $control = $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
         if ($control -and $control.Current.IsEnabled) { return $control }
         Start-Sleep -Milliseconds 200
     } while ($deadline.Elapsed.TotalSeconds -lt $seconds)
-    throw "RPCS3 control not found: $name"
+    throw "RPCS3 control not found: $($names -join ', ')"
 }
 
 function Invoke-Control($control) {
@@ -48,7 +55,8 @@ function Click-Rpcs3Control($control) {
     [PsnSmoke.FirmwareInput]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
 }
 
-$null = New-Item -ItemType Directory -Force (Join-Path $EmulatorDirectory 'log')
+$logDirectory = New-Item -ItemType Directory -Force (Join-Path $EmulatorDirectory 'log')
+$logPath = Join-Path $logDirectory.FullName 'RPCS3.log'
 $configDirectory = New-Item -ItemType Directory -Force (Join-Path $EmulatorDirectory 'config')
 $configPath = Join-Path $configDirectory.FullName 'config.yml'
 if (Test-Path -LiteralPath $configPath) { throw 'Firmware smoke requires a fresh RPCS3 configuration.' }
@@ -62,7 +70,12 @@ $process = [Diagnostics.Process]::Start($start)
 try {
     $null = $process.Handle
     $desktop = $element::RootElement
-    $welcome = Find-Rpcs3Control $desktop 'Welcome to RPCS3' $type::Window
+    $welcome = Find-Rpcs3Control $desktop @('Welcome to RPCS3', 'Experimental Build Warning') $type::Window
+    if ($welcome.Current.Name -eq 'Experimental Build Warning') {
+        $null = [PsnSmoke.FirmwareInput]::SetForegroundWindow([IntPtr]$welcome.Current.NativeWindowHandle)
+        Click-Rpcs3Control (Find-Rpcs3Control $welcome 'Yes' $type::Button)
+        $welcome = Find-Rpcs3Control $desktop 'Welcome to RPCS3' $type::Window
+    }
     $agreement = Find-Rpcs3Control $welcome 'I have read the Quickstart guide' $type::CheckBox
     $null = [PsnSmoke.FirmwareInput]::SetForegroundWindow([IntPtr]$welcome.Current.NativeWindowHandle)
     # Qt enables Continue on the clicked signal, which UIA Toggle does not emit.
@@ -91,17 +104,33 @@ try {
     $success = Find-Rpcs3Control $desktop 'Success!' $type::Window 180
     Click-Rpcs3Control (Find-Rpcs3Control $success 'OK' $type::Button)
     Write-Output 'RPCS3 GUI reported successful firmware installation.'
+
+    # RPCS3 starts cache generation after dismissing Success!. Let its worker
+    # finish before closing; exiting during startup races the SPRX loader.
+    $cacheTimer = [Diagnostics.Stopwatch]::StartNew()
+    $cacheFinished = $false
+    do {
+        if ($process.HasExited) { throw "RPCS3 exited during firmware cache generation: $($process.ExitCode)." }
+        $logTail = Get-Content -LiteralPath $logPath -Tail 100
+        if ($logTail -match 'Unhandled Win32 exception|Thread terminated due to fatal error|Creating firmware cache failed:') {
+            throw 'RPCS3 reported an error while generating the firmware cache.'
+        }
+        if ($logTail -match 'All threads have been stopped\.') { $cacheFinished = $true; break }
+        Start-Sleep -Seconds 1
+    } while ($cacheTimer.Elapsed.TotalMinutes -lt 5)
+    if (!$cacheFinished) { throw 'RPCS3 firmware cache did not finish within five minutes.' }
+    Write-Output 'RPCS3 firmware cache finished.'
+
     $process.Refresh()
-    $exitRequested = $process.CloseMainWindow()
-    if (!$exitRequested) { throw 'Could not request a normal RPCS3 GUI exit.' }
-    if (!$process.WaitForExit(5000)) {
-        $confirmExit = Find-Rpcs3Control $desktop 'Exit RPCS3?' $type::Window 15
-        Click-Rpcs3Control (Find-Rpcs3Control $confirmExit 'Yes' $type::Button)
-        if (!$process.WaitForExit(60000)) { throw 'RPCS3 GUI did not close normally.' }
-    }
+    if (!$process.CloseMainWindow()) { throw 'Could not request a normal RPCS3 GUI exit.' }
+    if (!$process.WaitForExit(60000)) { throw 'RPCS3 GUI did not close normally.' }
     if ($process.ExitCode -ne 0) { throw "RPCS3 GUI exited with code $($process.ExitCode)." }
     Write-Output 'RPCS3 GUI exited with code 0.'
 } catch {
+    if (Test-Path -LiteralPath $logPath) {
+        Get-Content -LiteralPath $logPath -Tail 100 |
+            Set-Content -LiteralPath (Join-Path $DiagnosticsDirectory 'rpcs3-log-tail.txt')
+    }
     if (!$process.HasExited) {
         $windows = $desktop.FindAll([Windows.Automation.TreeScope]::Children,
             [Windows.Automation.PropertyCondition]::new($element::ProcessIdProperty, $process.Id))
