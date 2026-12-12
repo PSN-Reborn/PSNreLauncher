@@ -83,7 +83,7 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
         $null = Find-Control $window $button 'Download from Sony'
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-setup.png')
         Invoke-LauncherButton $window 'Set up later'
-        $null = Find-Control $window $button 'Browse games'
+        $null = Find-Control $window $button 'Check for updates'
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-home.png')
         Invoke-LauncherButton $window 'Games'
         $null = Find-Control $window $button 'Import PKG / ISO / RAP'

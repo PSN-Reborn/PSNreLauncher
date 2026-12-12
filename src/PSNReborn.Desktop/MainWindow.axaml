@@ -41,20 +41,35 @@
             <TextBlock Text="Download official firmware from Sony or install a PS3UPDAT.PUP you already have in RPCS3." TextWrapping="Wrap" />
             <Button Content="Firmware setup" Click="ShowFirmware" HorizontalAlignment="Left" />
           </StackPanel></Border>
+          <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="12">
+            <TextBlock Text="Bundled RPCS3" Classes="section" />
+            <WrapPanel>
+              <Button Content="Open RPCS3" Click="OpenRpcs3" Margin="0,0,12,8" />
+              <Button Content="Open PS3 menu (XMB)" Click="OpenXmb" Margin="0,0,12,8" />
+            </WrapPanel>
+          </StackPanel></Border>
+          <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="12">
+            <TextBlock Text="Launcher updates" Classes="section" />
+            <TextBlock x:Name="LauncherUpdateStatus" Text="Check GitHub Releases for a newer Windows version." TextWrapping="Wrap" />
+            <ProgressBar x:Name="LauncherUpdateProgress" IsVisible="False" />
+            <WrapPanel>
+              <Button x:Name="CheckLauncherUpdateButton" Content="Check for updates" Classes="tonal" Click="CheckLauncherUpdate" Margin="0,0,12,8" />
+              <Button x:Name="ApplyLauncherUpdateButton" Content="Download and restart" IsVisible="False" Click="ApplyLauncherUpdate" />
+            </WrapPanel>
+          </StackPanel></Border>
           <Border Classes="card"><StackPanel Spacing="12">
             <TextBlock Text="Your library" Classes="section" />
             <TextBlock Text="Browse games from your saved folders. Original firmware, saves and games remain in their existing locations." TextWrapping="Wrap" />
             <Button Content="Browse games" Click="ShowGames" HorizontalAlignment="Left" />
           </StackPanel></Border>
-          <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="12">
-            <TextBlock Text="Bundled RPCS3" Classes="section" />
-            <Button Content="Open RPCS3" Click="OpenRpcs3" HorizontalAlignment="Left" />
-            <Button Content="Open PS3 menu (XMB)" Click="OpenXmb" HorizontalAlignment="Left" />
-          </StackPanel></Border>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsGames}" Spacing="16">
-          <WrapPanel><Button Content="Add folder" Click="AddFolder" IsEnabled="{Binding CanScan}" Margin="0,0,12,0" /><Button Content="Refresh" Classes="tonal" Click="RefreshLibrary" IsEnabled="{Binding CanScan}" /></WrapPanel>
-          <Button x:Name="ImportGameButton" Content="Import PKG / ISO / RAP" Click="ImportGameFile" HorizontalAlignment="Left" IsVisible="{Binding IsWindowsBundle}" />
+          <WrapPanel>
+            <Button Content="Add folder" Click="AddFolder" IsEnabled="{Binding CanScan}" Margin="0,0,12,8" />
+            <Button x:Name="ImportGameButton" Content="Import PKG / ISO / RAP" Click="ImportGameFile" IsVisible="{Binding IsWindowsBundle}" Margin="0,0,12,8" />
+            <Button Content="Refresh" Classes="tonal" Click="RefreshLibrary" IsEnabled="{Binding CanScan}" Margin="0,0,0,8" />
+          </WrapPanel>
+          <TextBlock Text="Add a game folder, install a PKG, import a decrypted ISO, or add a RAP license." IsVisible="{Binding IsWindowsBundle}" TextWrapping="Wrap" />
           <TextBox PlaceholderText="Search title or title ID" Text="{Binding Search}" />
           <TextBlock Text="No games found in saved folders." IsVisible="{Binding IsLibraryEmpty}" />
           <ItemsControl ItemsSource="{Binding Games}">
@@ -132,6 +147,14 @@
           </StackPanel></Border>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsSettings}" Spacing="24">
+          <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="12">
+            <TextBlock Text="RPCS3 updates" Classes="section" />
+            <TextBlock x:Name="Rpcs3UpdateStatus" Text="Check PSN Reborn RPCS3 fork releases." TextWrapping="Wrap" />
+            <WrapPanel>
+              <Button x:Name="CheckRpcs3UpdateButton" Content="Check for RPCS3 updates" Classes="tonal" Click="CheckRpcs3Update" Margin="0,0,12,8" />
+              <Button x:Name="ApplyRpcs3UpdateButton" Content="Download and apply" IsVisible="False" Click="ApplyRpcs3Update" />
+            </WrapPanel>
+          </StackPanel></Border>
           <Border Classes="card"><StackPanel Spacing="16">
             <TextBlock Text="Appearance" Classes="section" />
             <TextBlock Text="Choose light, dark, or follow your system theme." TextWrapping="Wrap" />
@@ -153,23 +176,6 @@
             </WrapPanel>
             <TextBlock x:Name="AccountStatus" TextWrapping="Wrap" />
             <TextBlock x:Name="ProfileDescription" TextWrapping="Wrap" />
-          </StackPanel></Border>
-          <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="12">
-            <TextBlock Text="Launcher updates" Classes="section" />
-            <TextBlock x:Name="LauncherUpdateStatus" Text="Check GitHub Releases for a newer Windows version." TextWrapping="Wrap" />
-            <ProgressBar x:Name="LauncherUpdateProgress" IsVisible="False" />
-            <WrapPanel>
-              <Button x:Name="CheckLauncherUpdateButton" Content="Check for updates" Classes="tonal" Click="CheckLauncherUpdate" Margin="0,0,12,8" />
-              <Button x:Name="ApplyLauncherUpdateButton" Content="Download and restart" IsVisible="False" Click="ApplyLauncherUpdate" />
-            </WrapPanel>
-          </StackPanel></Border>
-          <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="12">
-            <TextBlock Text="RPCS3 updates" Classes="section" />
-            <TextBlock x:Name="Rpcs3UpdateStatus" Text="Check PSN Reborn RPCS3 fork releases." TextWrapping="Wrap" />
-            <WrapPanel>
-              <Button x:Name="CheckRpcs3UpdateButton" Content="Check for RPCS3 updates" Classes="tonal" Click="CheckRpcs3Update" Margin="0,0,12,8" />
-              <Button x:Name="ApplyRpcs3UpdateButton" Content="Download and apply" IsVisible="False" Click="ApplyRpcs3Update" />
-            </WrapPanel>
           </StackPanel></Border>
           <Border Classes="card"><StackPanel Spacing="16">
             <TextBlock Text="Accent" Classes="section" />
