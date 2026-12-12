@@ -334,6 +334,14 @@ supported GUI installation flow; no firmware is shipped in the distributions.
 
 ## Passing Windows acceptance runs
 
+- [48921289532](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48921289532)
+  at `583b3ca` passed all three OS jobs, screenshot pairing, and independent
+  Windows package verification. Windows GUI smoke selected Light and Dark in
+  the Settings theme dropdown and verified the rendered surfaces `#FAF6FC`
+  and `#141218`. A fresh process restored Dark after a normal exit, including
+  the dropdown selection and rendered surface. The dropdown then switched back
+  to System. [Theme screenshots](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48921289532/artifacts/16593387034)
+  include both themes and the restored Dark frame.
 - [48919916618](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48919916618)
   at `cac5f65` passed Windows, Ubuntu, macOS, independent upload verification,
   and seven [Flutter/Avalonia comparisons](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48919916618/artifacts/16593515240).
