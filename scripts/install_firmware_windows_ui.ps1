@@ -55,6 +55,18 @@ function Click-Rpcs3Control($control) {
     [PsnSmoke.FirmwareInput]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
 }
 
+function Read-Rpcs3LogTail([string]$path) {
+    if (!(Test-Path -LiteralPath $path)) { return '' }
+    # Allow RPCS3 to keep writing while the smoke reads its log.
+    $share = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+    $stream = [IO.File]::Open($path, [IO.FileMode]::Open, [IO.FileAccess]::Read, $share)
+    try {
+        $stream.Position = [Math]::Max(0L, $stream.Length - 65536L)
+        $reader = [IO.StreamReader]::new($stream)
+        try { return $reader.ReadToEnd() } finally { $reader.Dispose() }
+    } finally { $stream.Dispose() }
+}
+
 $logDirectory = New-Item -ItemType Directory -Force (Join-Path $EmulatorDirectory 'log')
 $logPath = Join-Path $logDirectory.FullName 'RPCS3.log'
 $configDirectory = New-Item -ItemType Directory -Force (Join-Path $EmulatorDirectory 'config')
@@ -115,7 +127,7 @@ try {
     $cacheFinished = $false
     do {
         if ($process.HasExited) { throw "RPCS3 exited during firmware cache generation: $($process.ExitCode)." }
-        $logTail = if (Test-Path -LiteralPath $logPath) { Get-Content -LiteralPath $logPath -Tail 100 } else { @() }
+        $logTail = Read-Rpcs3LogTail $logPath
         if ($logTail -match 'Unhandled Win32 exception|Thread terminated due to fatal error|Creating firmware cache failed:') {
             throw 'RPCS3 reported an error while generating the firmware cache.'
         }
@@ -131,18 +143,23 @@ try {
     if ($process.ExitCode -ne 0) { throw "RPCS3 GUI exited with code $($process.ExitCode)." }
     Write-Output 'RPCS3 GUI exited with code 0.'
 } catch {
-    if (Test-Path -LiteralPath $logPath) {
-        Get-Content -LiteralPath $logPath -Tail 100 |
-            Set-Content -LiteralPath (Join-Path $DiagnosticsDirectory 'rpcs3-log-tail.txt')
+    try {
+        Read-Rpcs3LogTail $logPath | Set-Content -LiteralPath (Join-Path $DiagnosticsDirectory 'rpcs3-log-tail.txt')
+    } catch {
+        Write-Warning "Could not collect RPCS3 log: $_"
     }
-    if (!$process.HasExited) {
-        $windows = $desktop.FindAll([Windows.Automation.TreeScope]::Children,
-            [Windows.Automation.PropertyCondition]::new($element::ProcessIdProperty, $process.Id))
-        foreach ($window in $windows) {
-            $window.FindAll([Windows.Automation.TreeScope]::Subtree, [Windows.Automation.Condition]::TrueCondition) |
-                ForEach-Object { "$($_.Current.ControlType.ProgrammaticName) [$($_.Current.AutomationId)] $($_.Current.Name)" } |
-                Add-Content (Join-Path $DiagnosticsDirectory 'gui-controls.txt')
+    try {
+        if (!$process.HasExited -and $desktop) {
+            $windows = $desktop.FindAll([Windows.Automation.TreeScope]::Children,
+                [Windows.Automation.PropertyCondition]::new($element::ProcessIdProperty, $process.Id))
+            foreach ($window in $windows) {
+                $window.FindAll([Windows.Automation.TreeScope]::Subtree, [Windows.Automation.Condition]::TrueCondition) |
+                    ForEach-Object { "$($_.Current.ControlType.ProgrammaticName) [$($_.Current.AutomationId)] $($_.Current.Name)" } |
+                    Add-Content (Join-Path $DiagnosticsDirectory 'gui-controls.txt')
+            }
         }
+    } catch {
+        Write-Warning "Could not collect RPCS3 window controls: $_"
     }
     throw
 } finally {
