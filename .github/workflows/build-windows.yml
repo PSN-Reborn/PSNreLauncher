@@ -60,9 +60,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Installer analysis failed' }
           flutter build windows --release
           if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
-      - name: Download official RPCS3
+      - name: Download PSN Reborn RPCS3 fork
         if: github.event_name != 'pull_request'
-        run: powershell -File scripts/download_rpcs3.ps1 -OutputDirectory $env:RUNNER_TEMP\rpcs3
+        run: powershell -File scripts/download_rpcs3.ps1 -OutputDirectory $env:RUNNER_TEMP\rpcs3 -Repository kkerneldev/rpcs3
       - name: Package distribution
         if: github.event_name != 'pull_request'
         run: powershell -File scripts/package_windows.ps1 -LauncherBuild apps/launcher/build/windows/x64/runner/Release -Rpcs3Payload $env:RUNNER_TEMP\rpcs3\payload -OutputDirectory dist
