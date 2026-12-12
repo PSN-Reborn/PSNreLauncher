@@ -42,7 +42,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        SizeChanged += (_, args) => UpdateNavigationLayout(args.NewSize);
+        SizeChanged += (_, args) => ShellLayout.Classes.Set("compact", args.NewSize.Width < 840 || args.NewSize.Height < 600);
         supportDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PSNReborn");
         downloads = new DownloadQueue(new DownloadClient(downloadHttp), supportDirectory);
         var settings = new SettingsStore(Path.Combine(supportDirectory, "settings.json"));
@@ -62,15 +62,6 @@ public sealed partial class MainWindow : Window
         Opened += Initialize;
         Closing += CloseDownloads;
         downloadRefresh.Tick += (_, _) => RefreshDownloads();
-    }
-
-    private void UpdateNavigationLayout(Size size)
-    {
-        var compact = size.Width < 840 || size.Height < 600;
-        NavigationRail.IsVisible = !compact;
-        CompactNavigation.IsVisible = compact;
-        Grid.SetColumn(PageContent, compact ? 0 : 1);
-        Grid.SetColumnSpan(PageContent, compact ? 2 : 1);
     }
 
     private async void Initialize(object? sender, EventArgs args) => await ExecuteAsync(async () =>

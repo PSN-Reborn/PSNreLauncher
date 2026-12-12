@@ -147,10 +147,11 @@ jobs:
           path: ${{ runner.temp }}/rewrite-ui/*
           if-no-files-found: warn
       - name: Verify portable ZIP and Setup.exe
-        if: runner.os == 'Windows' && github.event_name != 'pull_request'
+        id: package-audit
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: ./scripts/verify_csharp_package.ps1 -PackageDirectory dist -RequireSetup
       - uses: actions/upload-artifact@v4
-        if: runner.os == 'Windows' && github.event_name != 'pull_request'
+        if: ${{ !cancelled() && steps.package-audit.outcome == 'success' }}
         with:
           name: PSN-Reborn-CSharp-Windows-x64
           path: |
@@ -159,7 +160,7 @@ jobs:
             dist/SHA256SUMS.txt
           if-no-files-found: error
   verify-upload:
-    if: github.event_name != 'pull_request'
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     needs: verify
     runs-on: ubuntu-24.04
     steps:

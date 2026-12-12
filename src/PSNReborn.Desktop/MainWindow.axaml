@@ -2,28 +2,21 @@
         xmlns:vm="using:PSNReborn.Desktop" xmlns:library="using:PSNReborn.Core.Library" xmlns:downloads="using:PSNReborn.Core.Downloads"
         x:Class="PSNReborn.Desktop.MainWindow" x:DataType="vm:MainViewModel"
         Title="PSN Reborn" Width="1120" Height="760" MinWidth="620" MinHeight="480">
-  <Grid x:Name="ShellLayout" ColumnDefinitions="Auto,*" RowDefinitions="Auto,*">
-    <StackPanel x:Name="NavigationRail" Grid.RowSpan="2" Margin="16" Spacing="8" VerticalAlignment="Center">
-      <Image Source="avares://PSNReborn.Desktop/Assets/psn_reborn_logo.png" Width="48" Height="48" Margin="0,0,0,24" />
-      <Button Classes="tonal" Content="Home" Click="ShowHome" />
-      <Button Classes="tonal" Content="Games" Click="ShowGames" />
-      <Button Classes="tonal" Content="Firmware" Click="ShowFirmware" />
-      <Button Classes="tonal" Content="Downloads" Click="ShowDownloads" />
-      <Button Classes="tonal" Content="Setup" Click="ShowSetup" />
-      <Button Classes="tonal" Content="Settings" Click="ShowSettings" />
-      <Button Classes="tonal" Content="About" Click="ShowAbout" />
-    </StackPanel>
-    <WrapPanel x:Name="CompactNavigation" Grid.ColumnSpan="2" IsVisible="False" Margin="8" ItemSpacing="6" LineSpacing="6">
-      <Button Classes="tonal" Content="Home" Click="ShowHome" />
-      <Button Classes="tonal" Content="Games" Click="ShowGames" />
-      <Button Classes="tonal" Content="Firmware" Click="ShowFirmware" />
-      <Button Classes="tonal" Content="Downloads" Click="ShowDownloads" />
-      <Button Classes="tonal" Content="Setup" Click="ShowSetup" />
-      <Button Classes="tonal" Content="Settings" Click="ShowSettings" />
-      <Button Classes="tonal" Content="About" Click="ShowAbout" />
-    </WrapPanel>
-    <ScrollViewer x:Name="PageContent" Grid.Column="1" Grid.Row="1">
-      <StackPanel Margin="{StaticResource PagePadding}" Spacing="24">
+  <Grid x:Name="ShellLayout" ColumnDefinitions="Auto,*">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Classes="navigation" Margin="8,16" Spacing="4">
+        <Image Source="avares://PSNReborn.Desktop/Assets/psn_reborn_logo.png" Width="40" Height="40" Margin="0,0,0,12" />
+        <Button Classes="nav" Classes.selected="{Binding IsHome}" Content="Home" Click="ShowHome" />
+        <Button Classes="nav" Classes.selected="{Binding IsGames}" Content="Games" Click="ShowGames" />
+        <Button Classes="nav" Classes.selected="{Binding IsFirmware}" Content="Firmware" Click="ShowFirmware" />
+        <Button Classes="nav" Classes.selected="{Binding IsDownloads}" Content="Downloads" Click="ShowDownloads" />
+        <Button Classes="nav" Classes.selected="{Binding IsSetup}" Content="Setup" Click="ShowSetup" />
+        <Button Classes="nav" Classes.selected="{Binding IsSettings}" Content="Settings" Click="ShowSettings" />
+        <Button Classes="nav" Classes.selected="{Binding IsAbout}" Content="About" Click="ShowAbout" />
+      </StackPanel>
+    </ScrollViewer>
+    <ScrollViewer Grid.Column="1">
+      <StackPanel Classes="page" Margin="{StaticResource PagePadding}" Spacing="24">
         <TextBlock Text="PSN Reborn" Classes="title" IsVisible="{Binding IsHome}" />
         <TextBlock Text="{Binding Page}" Classes="title" IsVisible="{Binding !IsHome}" />
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" />
@@ -75,16 +68,22 @@
           </StackPanel></Border>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsSetup}" Spacing="24">
+          <Border Classes="card" Background="{DynamicResource PrimaryContainer}">
+            <Image Source="avares://PSNReborn.Desktop/Assets/psn_reborn_logo.png" Width="48" Height="48" />
+          </Border>
           <Border Classes="card"><StackPanel Spacing="16">
             <TextBlock Text="Welcome to PSN Reborn" Classes="section" />
-            <TextBlock Text="Install firmware before finishing setup. You can add game folders now or later in Games." TextWrapping="Wrap" />
+            <TextBlock Text="Install PS3 firmware to play games. Download from Sony or use a PS3UPDAT.PUP you already have." TextWrapping="Wrap" />
+            <Button Content="Firmware installation" Click="ShowFirmware" HorizontalAlignment="Left" />
+          </StackPanel></Border>
+          <StackPanel Spacing="12">
+            <TextBlock Text="You can add game folders now or later in Games." TextWrapping="Wrap" />
             <WrapPanel>
-              <Button Content="Choose game folder" Click="AddFolder" IsEnabled="{Binding CanScan}" Margin="0,0,12,12" />
-              <Button Content="Firmware installation" Classes="tonal" Click="ShowFirmware" Margin="0,0,12,12" />
+              <Button Content="Choose game folder" Classes="tonal" Click="AddFolder" IsEnabled="{Binding CanScan}" Margin="0,0,12,12" />
               <Button Content="Finish setup" Click="CompleteSetup" IsVisible="{Binding IsWindowsBundle}" Margin="0,0,12,12" />
               <Button Content="Set up later" Classes="tonal" Click="ShowHome" Margin="0,0,12,12" />
             </WrapPanel>
-          </StackPanel></Border>
+          </StackPanel>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsDownloads}" Spacing="16">
           <Border Classes="card"><StackPanel Spacing="12">
