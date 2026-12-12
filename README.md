@@ -7,12 +7,12 @@ Material 3 Expressive Windows launcher for RPCS3.
 2.0 C# + Avalonia migration is on `rewrite/csharp-avalonia`. Windows portable
 ZIP and custom Setup.exe pass hosted build, Unicode extraction, package hash,
 launcher/setup window, install, upgrade, rollback, uninstall and user-data
-retention checks. PSN backend is not implemented and launcher never contacts
-Sony PSN.
+retention checks. Launcher account sign-in uses PSN Reborn over HTTPS. Native
+sign-in from the PS3 menu still requires separate verification.
 
 ## Build
 
-All Windows compilation runs in GitHub Actions. Open **Actions → Build Windows → Run workflow** for a full distribution build. Pull requests run analysis, tests, and launcher compilation without downloading RPCS3.
+Windows distribution builds run in GitHub Actions. Open **Actions → CSharp rewrite → Run workflow** on `rewrite/csharp-avalonia`. Pull requests run analysis, tests, and launcher compilation without downloading RPCS3.
 
 Required distribution files are obtained from `kkerneldev/rpcs3` fork release metadata during CI. PS3 firmware and games are never bundled.
 

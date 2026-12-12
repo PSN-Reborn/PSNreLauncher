@@ -76,7 +76,7 @@ jobs:
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: >-
           ./scripts/download_rpcs3.ps1 -OutputDirectory $env:RUNNER_TEMP\rpcs3
-           -Repository kkerneldev/rpcs3
+          -Repository kkerneldev/rpcs3
       - name: Build portable ZIP
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
         run: ./scripts/package_windows.ps1 -LauncherBuild $env:RUNNER_TEMP\launcher -Rpcs3Payload $env:RUNNER_TEMP\rpcs3\payload -OutputDirectory dist
