@@ -78,8 +78,7 @@ Set-Content -LiteralPath $configPath -Value @(
     'Video:',
     '  Renderer: "Null"',
     'Audio:',
-    '  Renderer: "Null"',
-    '  Audio Channel Layout: "Stereo"'
+    '  Audio Provider: "None"'
 ) -Encoding Ascii
 $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $EmulatorDirectory 'rpcs3.exe'))
 $start.WorkingDirectory = $EmulatorDirectory
