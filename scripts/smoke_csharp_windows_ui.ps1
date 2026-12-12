@@ -82,26 +82,66 @@ function Save-LauncherScreenshot($window, [string]$path, [string]$previousPath) 
     throw "Launcher did not present a distinct, stable frame for $path."
 }
 
+function Get-ThemePicker($window) {
+    Find-Control $window ([Windows.Automation.ControlType]::ComboBox) 'Theme'
+}
+
+function Fit-LauncherWindow($handle) {
+    $workArea = [Windows.Forms.Screen]::FromHandle($handle).WorkingArea
+    if (![PsnSmoke.WindowPlacement]::MoveWindow($handle, $workArea.X, $workArea.Y,
+            [Math]::Min(1120, $workArea.Width), [Math]::Min(760, $workArea.Height), $true)) {
+        throw 'Could not fit launcher inside desktop work area.'
+    }
+}
+
+function Select-LauncherTheme($window, [string]$name) {
+    $picker = Get-ThemePicker $window
+    $dropdown = $picker.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern)
+    $dropdown.Expand()
+    $option = Find-Control $picker ([Windows.Automation.ControlType]::ListItem) $name
+    $option.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    if ($dropdown.Current.ExpandCollapseState -eq [Windows.Automation.ExpandCollapseState]::Expanded) {
+        $dropdown.Collapse()
+    }
+}
+
+function Assert-LauncherTheme($window, [string]$name, [string]$surfaceColor, [string]$screenshot) {
+    $mode = $name.ToLowerInvariant()
+    $null = Find-Control $window ([Windows.Automation.ControlType]::Text) "Theme: $mode"
+    $picker = Get-ThemePicker $window
+    $selection = $picker.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value
+    if ($selection -ne $name) { throw "Theme picker shows '$selection'; expected '$name'." }
+
+    Save-LauncherScreenshot $window $screenshot
+    $frame = [Drawing.Bitmap]::new($screenshot)
+    try {
+        # Sample the blank right page margin, away from the scrollbar and content.
+        $actual = $frame.GetPixel($frame.Width - 30, 100)
+        $expected = [Drawing.ColorTranslator]::FromHtml($surfaceColor)
+        if ($actual.ToArgb() -ne $expected.ToArgb()) {
+            throw "Theme '$name' surface was #$($actual.ToArgb().ToString('X8')); expected $surfaceColor."
+        }
+    } finally { $frame.Dispose() }
+    Write-Output "Theme picker shows $name and Settings renders surface $surfaceColor."
+}
+
 $root = (Resolve-Path -LiteralPath $PackageDirectory).Path
 $extract = Join-Path $env:RUNNER_TEMP ('PSN UI ' + [char]0x6D4B + [char]0x8BD5 + ' ' + [guid]::NewGuid().ToString('N'))
 Expand-Archive -LiteralPath (Join-Path $root 'PSN-Reborn-Windows-x64.zip') -DestinationPath $extract
+$launcher = Join-Path $extract 'PSN-Reborn/PSNReborn.Desktop.exe'
+$screens = New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/rewrite-ui"
 $rpcs3 = $null
 try {
-    Test-Window (Join-Path $extract 'PSN-Reborn/PSNReborn.Desktop.exe') 'PSN Reborn' {
+    Test-Window $launcher 'PSN Reborn' {
         param($handle)
         Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
         Add-Type -Namespace PsnSmoke -Name WindowPlacement -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
 public static extern bool MoveWindow(System.IntPtr window, int x, int y, int width, int height, bool repaint);
 '@
-        $workArea = [Windows.Forms.Screen]::FromHandle($handle).WorkingArea
-        if (![PsnSmoke.WindowPlacement]::MoveWindow($handle, $workArea.X, $workArea.Y,
-                [Math]::Min(1120, $workArea.Width), [Math]::Min(760, $workArea.Height), $true)) {
-            throw 'Could not fit launcher inside desktop work area.'
-        }
+        Fit-LauncherWindow $handle
         $window = [Windows.Automation.AutomationElement]::FromHandle($handle)
         $button = [Windows.Automation.ControlType]::Button
-        $screens = New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/rewrite-ui"
         $finishSetup = Find-Control $window $button 'Finish setup'
         if ($finishSetup.Current.IsEnabled) { throw 'Setup can finish without firmware.' }
         Write-Output 'First-run Setup was shown without firmware and kept Finish setup disabled.'
@@ -134,6 +174,23 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
         Invoke-LauncherButton $window 'Home'
         $null = Find-Control $window ([Windows.Automation.ControlType]::Text) 'PSN Reborn'
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-home-compact.png')
+        Invoke-LauncherButton $window 'Settings'
+        Select-LauncherTheme $window 'Light'
+        Assert-LauncherTheme $window 'Light' '#FAF6FC' (Join-Path $screens.FullName 'theme-light.png')
+        Select-LauncherTheme $window 'Dark'
+        Assert-LauncherTheme $window 'Dark' '#141218' (Join-Path $screens.FullName 'theme-dark.png')
+    }
+    Test-Window $launcher 'PSN Reborn' {
+        param($handle)
+        Fit-LauncherWindow $handle
+        $window = [Windows.Automation.AutomationElement]::FromHandle($handle)
+        Invoke-LauncherButton $window 'Set up later'
+        Invoke-LauncherButton $window 'Settings'
+        Assert-LauncherTheme $window 'Dark' '#141218' (Join-Path $screens.FullName 'theme-dark-restarted.png')
+        Write-Output 'Packaged launcher restored Dark theme after normal exit and restart.'
+        Select-LauncherTheme $window 'System'
+        $null = Find-Control $window ([Windows.Automation.ControlType]::Text) 'Theme: system'
+        Write-Output 'Theme picker switched back to System.'
     }
     $setupTitle = 'Install PSN Reborn'
     if (Test-Path 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/PSNReborn') {
@@ -144,7 +201,7 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
     $emulator = Join-Path $extract 'PSN-Reborn/rpcs3'
     if ($FirmwarePup) {
         & "$PSScriptRoot/install_firmware_windows_ui.ps1" -EmulatorDirectory $emulator -Pup (Resolve-Path $FirmwarePup).Path -DiagnosticsDirectory "$env:RUNNER_TEMP/rewrite-ui"
-        Test-Window (Join-Path $extract 'PSN-Reborn/PSNReborn.Desktop.exe') 'PSN Reborn' {
+        Test-Window $launcher 'PSN Reborn' {
             param($handle)
             $window = [Windows.Automation.AutomationElement]::FromHandle($handle)
             Invoke-LauncherButton $window 'Check files'
