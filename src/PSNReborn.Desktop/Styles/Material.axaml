@@ -77,6 +77,7 @@
     <Setter Property="Foreground" Value="{DynamicResource OnSurface}" />
   </Style>
   <Style Selector="Button.nav.selected"><Setter Property="Background" Value="{DynamicResource PrimaryContainer}" /></Style>
+  <Style Selector="Button.nav PathIcon"><Setter Property="Width" Value="18" /><Setter Property="Height" Value="18" /></Style>
   <Style Selector="Button.nav:focus-visible"><Setter Property="BorderBrush" Value="{DynamicResource Primary}" /></Style>
   <Style Selector="StackPanel.page"><Setter Property="Margin" Value="{StaticResource PagePadding}" /><Setter Property="Spacing" Value="24" /></Style>
   <Style Selector="Grid.compact Button.nav"><Setter Property="Padding" Value="8,4" /><Setter Property="FontSize" Value="13" /></Style>
