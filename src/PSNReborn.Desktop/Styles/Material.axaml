@@ -78,8 +78,12 @@
   </Style>
   <Style Selector="Button.nav.selected"><Setter Property="Background" Value="{DynamicResource PrimaryContainer}" /></Style>
   <Style Selector="Button.nav:focus-visible"><Setter Property="BorderBrush" Value="{DynamicResource Primary}" /></Style>
+  <Style Selector="StackPanel.page"><Setter Property="Margin" Value="{StaticResource PagePadding}" /><Setter Property="Spacing" Value="24" /></Style>
   <Style Selector="Grid.compact Button.nav"><Setter Property="Padding" Value="8,4" /><Setter Property="FontSize" Value="13" /></Style>
   <Style Selector="Grid.compact StackPanel.page"><Setter Property="Margin" Value="20" /><Setter Property="Spacing" Value="16" /></Style>
+  <Style Selector="Grid.compact Border.card"><Setter Property="Padding" Value="16" /></Style>
+  <Style Selector="Grid.compact TextBlock.title"><Setter Property="FontSize" Value="28" /></Style>
+  <Style Selector="Border.card.setup-banner"><Setter Property="Background" Value="{DynamicResource PrimaryContainer}" /></Style>
   <Style Selector="TextBox"><Setter Property="CornerRadius" Value="{StaticResource InputShape}" /><Setter Property="MinHeight" Value="{StaticResource TouchHeight}" /></Style>
   <Style Selector="ProgressBar"><Setter Property="MinHeight" Value="8" /></Style>
 </Styles>
