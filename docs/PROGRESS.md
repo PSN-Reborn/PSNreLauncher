@@ -327,6 +327,34 @@ supported GUI installation flow; no firmware is shipped in the distributions.
   `0xC0000005`. Package SHA-256 verification and screenshot pairing passed
   independently. The next upstream run uses RPCS3's `Null` renderer only in
   the unpacked CI fixture, and still requires exit `0` and fresh detection.
-- The rewrite branch's live discovery check currently receives HTTP 404 from
-  `kkerneldev/rpcs3/releases/latest`. No package built with that fork has been
-  verified in these runs.
+- Early rewrite runs received HTTP 404 before the fork published its first
+  Windows release. The fork is now live and the Windows packages below were
+  built and verified with it.
+
+## Passing Windows acceptance runs
+
+- [48914736984](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48914736984)
+  at `3d826b9` passed the Windows, Ubuntu and macOS matrix, independent upload
+  verification and screenshot pairing. Windows ran 50 core tests, live release
+  discovery/download, upstream-to-fork runtime replacement and installer smoke.
+  With `kkerneldev/rpcs3` build `6307b3fe`, GUI installation reported `Success!`,
+  cache generation finished, RPCS3 exited `0`, and a fresh packaged launcher
+  detected firmware `04.9300`. The test copy uses the `Null` video renderer and
+  Windows `XAudio2` for cache generation. Sony firmware is not packaged.
+- Independent Ubuntu job `150442602308` checked both files in
+  [Windows artifact 16589359402](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48914736984/artifacts/16589359402)
+  against its `SHA256SUMS.txt`. ZIP SHA-256:
+  `0CFA052F7DF200F8A6595162041AE6DAA34B78C24B7D213D4B3DC48DCF0E88DC`.
+- [48913101895](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48913101895)
+  at `32fcf7c` passed the same GUI acceptance with pinned upstream build
+  `33afa21f`, as well as independent ZIP and Setup verification. This is the
+  upstream baseline; the rewrite branch ships the fork.
+- The seven [comparison images](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48914736984/artifacts/16591300761)
+  show the compact left rail, firmware controls in Setup, launcher updates on
+  Home, grouped Games actions, and RPCS3 updates above Appearance. Exact visual
+  parity remains open: firmware uses the RPCS3 picker, Downloads has a URL entry
+  form, and Settings includes launcher account controls. Flutter remains active.
+- Live release discovery and digest-checked download passed, as did migration
+  from published `v0.1.0` and Setup handoff with restart and save preservation.
+  An installed 2.x launcher still cannot discover a newer public Setup because
+  the repository's latest launcher release is `v0.1.0`.
