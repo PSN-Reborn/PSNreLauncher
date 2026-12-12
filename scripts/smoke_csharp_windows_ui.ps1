@@ -78,9 +78,9 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
         $button = [Windows.Automation.ControlType]::Button
         $screens = New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/rewrite-ui"
         Invoke-LauncherButton $window 'Setup'
-        $null = Find-Control $window $button 'Finish setup'
-        Invoke-LauncherButton $window 'Finish setup'
-        $null = Find-Control $window ([Windows.Automation.ControlType]::Text) 'Install firmware before finishing setup.'
+        $finishSetup = Find-Control $window $button 'Finish setup'
+        if ($finishSetup.Current.IsEnabled) { throw 'Setup can finish without firmware.' }
+        $null = Find-Control $window $button 'Download from Sony'
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-setup.png')
         Invoke-LauncherButton $window 'Set up later'
         $null = Find-Control $window $button 'Browse games'
@@ -121,6 +121,9 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
             Invoke-LauncherButton $window 'Firmware'
             Invoke-LauncherButton $window 'Check files'
             $null = Find-Control $window ([Windows.Automation.ControlType]::Text) 'Firmware 04.9300 files detected.'
+            Invoke-LauncherButton $window 'Setup'
+            $finishSetup = Find-Control $window ([Windows.Automation.ControlType]::Button) 'Finish setup'
+            if (!$finishSetup.Current.IsEnabled) { throw 'Setup cannot finish after firmware detection.' }
         }
         Write-Output 'Fresh packaged launcher recognized firmware 04.9300 after GUI install.'
     }
