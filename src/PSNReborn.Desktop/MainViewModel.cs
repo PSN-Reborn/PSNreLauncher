@@ -33,9 +33,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public bool IsDownloads => page == "Downloads";
     public bool IsAbout => page == "About";
     public bool IsSetup => page == "Setup";
+    public bool ShowsFirmwareControls => IsFirmware || IsSetup;
     public bool SetupComplete => settings.SetupComplete;
     public bool IsWindowsBundle => OperatingSystem.IsWindows();
     public bool NeedsFirmware => needsFirmware;
+    public bool CanFinishSetup { get; private set; }
     public bool CanScan => settingsLoaded && !scanning;
     public string ThemeMode => settings.ThemeMode;
     public string ThemeDescription => $"Theme: {ThemeMode}";
@@ -72,6 +74,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Changed(nameof(IsDownloads));
         Changed(nameof(IsAbout));
         Changed(nameof(IsSetup));
+        Changed(nameof(ShowsFirmwareControls));
     }
 
     public void Report(string text)
@@ -84,7 +87,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public void SetFirmwarePresent(bool present)
     {
         needsFirmware = !present;
+        CanFinishSetup = present;
         Changed(nameof(NeedsFirmware));
+        Changed(nameof(CanFinishSetup));
     }
 
     public async Task SetThemeAsync(string theme)

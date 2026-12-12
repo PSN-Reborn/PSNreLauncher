@@ -68,7 +68,14 @@
             </DataTemplate></ItemsControl.ItemTemplate>
           </ItemsControl>
         </StackPanel>
-        <StackPanel IsVisible="{Binding IsFirmware}" Spacing="24">
+        <StackPanel IsVisible="{Binding IsSetup}" Spacing="12">
+          <Border Classes="card setup-banner">
+            <Image Source="avares://PSNReborn.Desktop/Assets/psn_reborn_logo.png" Width="48" Height="48" />
+          </Border>
+          <TextBlock Text="Welcome to PSN Reborn" Classes="title" TextWrapping="Wrap" />
+          <TextBlock Text="Your PlayStation 3 experience starts here." TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding ShowsFirmwareControls}" Spacing="24">
           <Border Classes="card"><StackPanel Spacing="16">
             <TextBlock Text="PS3 firmware" Classes="section" />
             <TextBlock Text="Download PS3UPDAT.PUP from Sony support. In RPCS3, choose File &gt; Install Firmware and select the file. Close RPCS3 after installation to refresh detection." TextWrapping="Wrap" />
@@ -83,19 +90,12 @@
           </StackPanel></Border>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsSetup}" Spacing="24">
-          <Border Classes="card setup-banner">
-            <Image Source="avares://PSNReborn.Desktop/Assets/psn_reborn_logo.png" Width="48" Height="48" />
-          </Border>
-          <Border Classes="card"><StackPanel Spacing="16">
-            <TextBlock Text="Welcome to PSN Reborn" Classes="section" />
-            <TextBlock Text="Install PS3 firmware to play games. Download from Sony or use a PS3UPDAT.PUP you already have." TextWrapping="Wrap" />
-            <Button Content="Firmware installation" Click="ShowFirmware" HorizontalAlignment="Left" />
-          </StackPanel></Border>
           <StackPanel Spacing="12">
+            <TextBlock Text="Firmware is required to finish setup." IsVisible="{Binding NeedsFirmware}" TextWrapping="Wrap" />
             <TextBlock Text="You can add game folders now or later in Games." TextWrapping="Wrap" />
             <WrapPanel>
               <Button Content="Choose game folder" Classes="tonal" Click="AddFolder" IsEnabled="{Binding CanScan}" Margin="0,0,12,12" />
-              <Button Content="Finish setup" Click="CompleteSetup" IsVisible="{Binding IsWindowsBundle}" Margin="0,0,12,12" />
+              <Button Content="Finish setup" Click="CompleteSetup" IsVisible="{Binding IsWindowsBundle}" IsEnabled="{Binding CanFinishSetup}" Margin="0,0,12,12" />
               <Button Content="Set up later" Classes="tonal" Click="ShowHome" Margin="0,0,12,12" />
             </WrapPanel>
           </StackPanel>
