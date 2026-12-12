@@ -81,6 +81,10 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
         if ($finishSetup.Current.IsEnabled) { throw 'Setup can finish without firmware.' }
         Write-Output 'First-run Setup was shown without firmware and kept Finish setup disabled.'
         $null = Find-Control $window $button 'Download from Sony'
+        $deferSetup = Find-Control $window $button 'Set up later'
+        if ($deferSetup.Current.BoundingRectangle.Bottom -gt $window.Current.BoundingRectangle.Bottom) {
+            throw 'Setup footer extends beyond the desktop viewport.'
+        }
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-setup.png')
         Invoke-LauncherButton $window 'Set up later'
         $null = Find-Control $window $button 'Check for updates'
@@ -95,7 +99,7 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
         $null = Find-Control $window ([Windows.Automation.ControlType]::Text) 'No downloads yet.'
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-downloads.png')
         Invoke-LauncherButton $window 'Settings'
-        $null = Find-Control $window $button 'Light'
+        $null = Find-Control $window ([Windows.Automation.ControlType]::ComboBox) 'Theme'
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-settings.png')
         Invoke-LauncherButton $window 'About'
         $null = Find-Control $window $button 'Open project page'

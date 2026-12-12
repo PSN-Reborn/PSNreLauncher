@@ -58,6 +58,11 @@ public sealed partial class MainWindow : Window
             model = new MainViewModel(settings);
         }
         DataContext = model;
+        model.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(MainViewModel.Page))
+                PageScroll.Offset = new Vector(0, 0);
+        };
         ActualThemeVariantChanged += (_, _) => ApplyAccent();
         Opened += Initialize;
         Closing += CloseDownloads;
@@ -76,6 +81,7 @@ public sealed partial class MainWindow : Window
         await model.InitializeAsync();
         if (!model.SetupComplete)
             model.Navigate("Setup");
+        SyncThemePicker();
         ApplyTheme();
         RestoreAccount();
         if (installation is not null)
@@ -593,18 +599,33 @@ public sealed partial class MainWindow : Window
             throw new IOException($"RPCS3 exited with code {exit.Code} (0x{unchecked((uint)exit.Code):X8}). Diagnostics: {exit.StandardErrorPath}");
     }
 
-    private async void SystemTheme(object? sender, RoutedEventArgs args) => await ChangeThemeAsync("system");
-    private async void LightTheme(object? sender, RoutedEventArgs args) => await ChangeThemeAsync("light");
-    private async void DarkTheme(object? sender, RoutedEventArgs args) => await ChangeThemeAsync("dark");
     private async void LavenderAccent(object? sender, RoutedEventArgs args) => await ChangeAccentAsync("#CBB8FF");
     private async void BlueAccent(object? sender, RoutedEventArgs args) => await ChangeAccentAsync("#B8C8FF");
     private async void GreenAccent(object? sender, RoutedEventArgs args) => await ChangeAccentAsync("#B7DDBA");
 
-    private Task ChangeThemeAsync(string mode) => ExecuteAsync(async () =>
+    private async void SelectTheme(object? sender, SelectionChangedEventArgs args)
     {
-        await model.SetThemeAsync(mode);
-        ApplyTheme();
-    });
+        if (sender is not ComboBox { SelectedItem: ComboBoxItem { Tag: string mode } } picker || mode == model.ThemeMode)
+            return;
+
+        picker.IsEnabled = false;
+        try
+        {
+            await ExecuteAsync(async () =>
+            {
+                await model.SetThemeAsync(mode);
+                ApplyTheme();
+            });
+            SyncThemePicker();
+        }
+        finally
+        {
+            picker.IsEnabled = true;
+        }
+    }
+
+    private void SyncThemePicker() => ThemePicker.SelectedItem = ThemePicker.Items.OfType<ComboBoxItem>()
+        .FirstOrDefault(item => Equals(item.Tag, model.ThemeMode));
 
     private Task ChangeAccentAsync(string color) => ExecuteAsync(async () =>
     {

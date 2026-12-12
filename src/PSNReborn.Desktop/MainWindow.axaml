@@ -29,13 +29,13 @@
         </Button>
       </StackPanel>
     </ScrollViewer>
-    <ScrollViewer>
+    <ScrollViewer x:Name="PageScroll">
       <StackPanel Classes="page">
         <TextBlock Text="{Binding Page}" Classes="title" IsVisible="{Binding IsStandardPage}" />
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" />
         <StackPanel IsVisible="{Binding IsHome}" Spacing="12">
           <TextBlock Text="PSN Reborn" Classes="title home-title" />
-          <TextBlock Text="Your PlayStation 3 experience starts here." Classes="section" TextWrapping="Wrap" />
+          <TextBlock Text="Your PlayStation 3 experience starts here." Classes="section" TextWrapping="Wrap" Margin="0,0,0,12" />
           <Border Classes="card" IsVisible="{Binding NeedsFirmware}"><StackPanel Spacing="12">
             <TextBlock Text="Set up your PS3 firmware" Classes="section" />
             <TextBlock Text="Download official firmware from Sony or install a PS3UPDAT.PUP you already have in RPCS3." TextWrapping="Wrap" />
@@ -93,8 +93,8 @@
           <TextBlock Text="Your PlayStation 3 experience starts here." IsVisible="{Binding IsSetup}" TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel IsVisible="{Binding ShowsFirmwareControls}" Spacing="8">
-          <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="6">
-            <TextBlock Text="Firmware download" Classes="section" />
+          <Border Classes="card firmware-card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="6">
+            <TextBlock Text="Firmware download" FontWeight="SemiBold" />
             <TextBlock Text="Download PS3UPDAT.PUP from Sony with SHA-256 verification before installing it in RPCS3." TextWrapping="Wrap" />
             <WrapPanel ItemSpacing="12" LineSpacing="8">
               <Button x:Name="DownloadFirmwareButton" Content="Download from Sony" Click="DownloadFirmware" />
@@ -102,8 +102,7 @@
             </WrapPanel>
             <ProgressBar x:Name="FirmwareProgress" IsVisible="False" Minimum="0" Maximum="100" />
           </StackPanel></Border>
-          <Border Classes="card"><StackPanel Spacing="6">
-            <TextBlock Text="Install with RPCS3" Classes="section" />
+          <Border Classes="card firmware-card"><StackPanel Spacing="6">
             <TextBlock Text="In RPCS3, choose File &gt; Install Firmware and select PS3UPDAT.PUP. Close RPCS3 after installation to refresh detection." TextWrapping="Wrap" />
             <WrapPanel ItemSpacing="12" LineSpacing="8">
               <Button Content="Open RPCS3" Classes="tonal" Click="OpenRpcs3" IsVisible="{Binding IsWindowsBundle}" />
@@ -112,16 +111,13 @@
             </WrapPanel>
           </StackPanel></Border>
         </StackPanel>
-        <StackPanel IsVisible="{Binding IsSetup}" Spacing="24">
-          <StackPanel Spacing="12">
+        <StackPanel IsVisible="{Binding IsSetup}" Spacing="6">
             <TextBlock Text="Firmware is required to finish setup." IsVisible="{Binding NeedsFirmware}" TextWrapping="Wrap" />
-            <TextBlock Text="You can add game folders now or later in Games." TextWrapping="Wrap" />
-            <WrapPanel>
-              <Button Content="Choose game folder" Classes="tonal" Click="AddFolder" IsEnabled="{Binding CanScan}" Margin="0,0,12,12" />
-              <Button Content="Finish setup" Click="CompleteSetup" IsVisible="{Binding IsWindowsBundle}" IsEnabled="{Binding CanFinishSetup}" Margin="0,0,12,12" />
-              <Button Content="Set up later" Classes="text" Click="ShowHome" Margin="0,0,12,12" />
+            <WrapPanel ItemSpacing="12" LineSpacing="8">
+              <Button Content="Finish setup" Click="CompleteSetup" IsVisible="{Binding IsWindowsBundle}" IsEnabled="{Binding CanFinishSetup}" />
+              <Button Content="Set up later" Classes="text" Click="ShowHome" />
+              <Button Content="Choose game folder" Classes="text" Click="AddFolder" IsEnabled="{Binding CanScan}" />
             </WrapPanel>
-          </StackPanel>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsDownloads}" Spacing="16">
           <TextBlock x:Name="DownloadStatus" TextWrapping="Wrap" IsVisible="False" />
@@ -165,24 +161,27 @@
               <Button x:Name="ApplyRpcs3UpdateButton" Content="Download and apply" IsVisible="False" Click="ApplyRpcs3Update" />
             </WrapPanel>
           </StackPanel></Border>
-          <Border Classes="card"><StackPanel Spacing="6">
-            <WrapPanel ItemSpacing="16" LineSpacing="8">
+          <Border Classes="card">
+            <Grid ColumnDefinitions="*,Auto">
               <StackPanel>
                 <TextBlock Text="Appearance" Classes="section" />
                 <TextBlock Text="{Binding ThemeDescription}" />
               </StackPanel>
-              <Button Content="System" Classes="tonal" Click="SystemTheme" />
-              <Button Content="Light" Classes="tonal" Click="LightTheme" />
-              <Button Content="Dark" Classes="tonal" Click="DarkTheme" />
-            </WrapPanel>
-          </StackPanel></Border>
+              <ComboBox x:Name="ThemePicker" Grid.Column="1" AutomationProperties.Name="Theme" VerticalAlignment="Center" SelectionChanged="SelectTheme">
+                <ComboBoxItem Content="System" Tag="system" />
+                <ComboBoxItem Content="Light" Tag="light" />
+                <ComboBoxItem Content="Dark" Tag="dark" />
+              </ComboBox>
+            </Grid>
+          </Border>
           <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="6">
             <TextBlock Text="RPCS3 settings" Classes="section" />
             <TextBlock Text="Open RPCS3, then choose Config for CPU, GPU, audio and controllers." TextWrapping="Wrap" />
-            <WrapPanel ItemSpacing="12" LineSpacing="8">
-              <Button Content="Open RPCS3" Classes="tonal" Click="OpenRpcs3" />
-              <Button Content="PS3 firmware" Classes="text" Click="ShowFirmware" />
-            </WrapPanel>
+            <Button Content="Open RPCS3" Classes="text" Click="OpenRpcs3" HorizontalAlignment="Left" />
+          </StackPanel></Border>
+          <Border Classes="card"><StackPanel Spacing="6">
+            <TextBlock Text="PS3 firmware" Classes="section" />
+            <Button Content="Configure firmware" Classes="text" Click="ShowFirmware" HorizontalAlignment="Left" />
           </StackPanel></Border>
           <Border Classes="card"><StackPanel x:Name="AccountControls" Spacing="12">
             <TextBlock Text="PSN Reborn Server" Classes="section" />

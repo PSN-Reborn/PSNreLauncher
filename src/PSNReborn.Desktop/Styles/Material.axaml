@@ -87,6 +87,7 @@
   <Style Selector="DockPanel.compact StackPanel.page"><Setter Property="Margin" Value="32" /></Style>
   <Style Selector="DockPanel.compact Border.card"><Setter Property="Padding" Value="16" /></Style>
   <Style Selector="Border.card.setup-banner"><Setter Property="Background" Value="{DynamicResource PrimaryContainer}" /><Setter Property="Padding" Value="16" /></Style>
+  <Style Selector="Border.card.firmware-card"><Setter Property="Padding" Value="20" /></Style>
   <Style Selector="TextBox"><Setter Property="CornerRadius" Value="{StaticResource InputShape}" /><Setter Property="MinHeight" Value="{StaticResource TouchHeight}" /></Style>
   <Style Selector="ProgressBar"><Setter Property="MinHeight" Value="8" /></Style>
 </Styles>
