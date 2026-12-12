@@ -49,6 +49,12 @@ function Click-Rpcs3Control($control) {
 }
 
 $null = New-Item -ItemType Directory -Force (Join-Path $EmulatorDirectory 'log')
+$configDirectory = New-Item -ItemType Directory -Force (Join-Path $EmulatorDirectory 'config')
+$configPath = Join-Path $configDirectory.FullName 'config.yml'
+if (Test-Path -LiteralPath $configPath) { throw 'Firmware smoke requires a fresh RPCS3 configuration.' }
+# RPCS3 boots firmware modules to build its cache after Success!. The hosted
+# Windows desktop has no usable OpenGL context for that boot.
+Set-Content -LiteralPath $configPath -Value @('Video:', '  Renderer: "Null"') -Encoding Ascii
 $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $EmulatorDirectory 'rpcs3.exe'))
 $start.WorkingDirectory = $EmulatorDirectory
 $start.UseShellExecute = $false
