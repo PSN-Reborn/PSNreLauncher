@@ -1,7 +1,7 @@
 name: CSharp rewrite
 on:
   push:
-    branches: [rewrite/csharp-avalonia]
+    branches: [rewrite/csharp-avalonia, acceptance/official-rpcs3]
     paths-ignore: ['docs/**', 'README.md']
   pull_request:
     branches: [rewrite/csharp-avalonia]
