@@ -345,6 +345,8 @@ supported GUI installation flow; no firmware is shipped in the distributions.
   [Windows artifact 16589359402](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48914736984/artifacts/16589359402)
   against its `SHA256SUMS.txt`. ZIP SHA-256:
   `0CFA052F7DF200F8A6595162041AE6DAA34B78C24B7D213D4B3DC48DCF0E88DC`.
+  Setup SHA-256:
+  `3DA4655DFEDCEE0F181D8282CFC55652B5C9EE2AF9F62A9A978486D6F0B543B9`.
 - [48913101895](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48913101895)
   at `32fcf7c` passed the same GUI acceptance with pinned upstream build
   `33afa21f`, as well as independent ZIP and Setup verification. This is the
