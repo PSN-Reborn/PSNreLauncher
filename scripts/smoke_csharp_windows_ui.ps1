@@ -46,15 +46,40 @@ function Invoke-LauncherButton($window, [string]$name) {
     $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 
-function Save-LauncherScreenshot($window, [string]$path) {
+function Read-LauncherFrame($window) {
     $bounds = $window.Current.BoundingRectangle
     $bitmap = [Drawing.Bitmap]::new([int]$bounds.Width, [int]$bounds.Height)
     try {
         $graphics = [Drawing.Graphics]::FromImage($bitmap)
         try { $graphics.CopyFromScreen([int]$bounds.X, [int]$bounds.Y, 0, 0, $bitmap.Size) }
         finally { $graphics.Dispose() }
-        $bitmap.Save($path, [Drawing.Imaging.ImageFormat]::Png)
+        $png = [IO.MemoryStream]::new()
+        try {
+            $bitmap.Save($png, [Drawing.Imaging.ImageFormat]::Png)
+            return ,$png.ToArray()
+        } finally { $png.Dispose() }
     } finally { $bitmap.Dispose() }
+}
+
+function Save-LauncherScreenshot($window, [string]$path, [string]$previousPath) {
+    # UI Automation can see the new page before Avalonia presents its frame.
+    $previousHash = if ($previousPath) { (Get-FileHash -LiteralPath $previousPath).Hash }
+    $lastHash = $null
+    $deadline = [Diagnostics.Stopwatch]::StartNew()
+    $sha256 = [Security.Cryptography.SHA256]::Create()
+    try {
+        do {
+            Start-Sleep -Milliseconds 250
+            $frame = Read-LauncherFrame $window
+            $hash = [BitConverter]::ToString($sha256.ComputeHash($frame)).Replace('-', '')
+            if ($hash -eq $lastHash -and $hash -ne $previousHash) {
+                [IO.File]::WriteAllBytes($path, $frame)
+                return
+            }
+            $lastHash = $hash
+        } while ($deadline.Elapsed.TotalSeconds -lt 10)
+    } finally { $sha256.Dispose() }
+    throw "Launcher did not present a distinct, stable frame for $path."
 }
 
 $root = (Resolve-Path -LiteralPath $PackageDirectory).Path
@@ -88,19 +113,19 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-setup.png')
         Invoke-LauncherButton $window 'Set up later'
         $null = Find-Control $window $button 'Check for updates'
-        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-home.png')
+        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-home.png') (Join-Path $screens.FullName 'Avalonia-setup.png')
         Invoke-LauncherButton $window 'Games'
         $null = Find-Control $window $button 'Import PKG / ISO / RAP'
-        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-games.png')
+        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-games.png') (Join-Path $screens.FullName 'Avalonia-home.png')
         Invoke-LauncherButton $window 'Firmware'
         $null = Find-Control $window $button 'Download from Sony'
-        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-firmware.png')
+        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-firmware.png') (Join-Path $screens.FullName 'Avalonia-games.png')
         Invoke-LauncherButton $window 'Downloads'
         $null = Find-Control $window ([Windows.Automation.ControlType]::Text) 'No downloads yet.'
-        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-downloads.png')
+        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-downloads.png') (Join-Path $screens.FullName 'Avalonia-firmware.png')
         Invoke-LauncherButton $window 'Settings'
         $null = Find-Control $window ([Windows.Automation.ControlType]::ComboBox) 'Theme'
-        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-settings.png')
+        Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-settings.png') (Join-Path $screens.FullName 'Avalonia-downloads.png')
         Invoke-LauncherButton $window 'About'
         $null = Find-Control $window $button 'Open project page'
         if (![PsnSmoke.WindowPlacement]::MoveWindow($handle, 0, 0, 700, 550, $true)) {
