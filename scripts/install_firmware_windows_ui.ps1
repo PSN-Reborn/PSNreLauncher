@@ -115,7 +115,7 @@ try {
     $cacheFinished = $false
     do {
         if ($process.HasExited) { throw "RPCS3 exited during firmware cache generation: $($process.ExitCode)." }
-        $logTail = Get-Content -LiteralPath $logPath -Tail 100
+        $logTail = if (Test-Path -LiteralPath $logPath) { Get-Content -LiteralPath $logPath -Tail 100 } else { @() }
         if ($logTail -match 'Unhandled Win32 exception|Thread terminated due to fatal error|Creating firmware cache failed:') {
             throw 'RPCS3 reported an error while generating the firmware cache.'
         }

@@ -454,7 +454,7 @@ public sealed partial class MainWindow : Window
     private async void OpenRpcs3(object? sender, RoutedEventArgs args) => await ExecuteAsync(async () =>
     {
         EnsureCleanExit(await Emulator.RunAsync([]));
-        if (model.IsFirmware)
+        if (model.ShowsFirmwareControls)
             await ReportFirmwareFilesAsync();
         else
         {
