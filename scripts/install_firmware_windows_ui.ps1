@@ -88,10 +88,16 @@ try {
 
     $success = Find-Rpcs3Control $desktop 'Success!' $type::Window 180
     Click-Rpcs3Control (Find-Rpcs3Control $success 'OK' $type::Button)
+    Write-Output 'RPCS3 GUI reported successful firmware installation.'
     $process.Refresh()
-    if (!$process.CloseMainWindow() -or !$process.WaitForExit(60000)) { throw 'RPCS3 GUI did not close normally.' }
+    if (!$process.CloseMainWindow()) { throw 'Could not request a normal RPCS3 GUI exit.' }
+    if (!$process.WaitForExit(2000)) {
+        $confirmExit = Find-Rpcs3Control $desktop 'Exit RPCS3?' $type::Window 15
+        Click-Rpcs3Control (Find-Rpcs3Control $confirmExit 'Yes' $type::Button)
+        if (!$process.WaitForExit(60000)) { throw 'RPCS3 GUI did not close normally.' }
+    }
     if ($process.ExitCode -ne 0) { throw "RPCS3 GUI exited with code $($process.ExitCode)." }
-    Write-Output 'RPCS3 GUI reported successful firmware installation and exited with code 0.'
+    Write-Output 'RPCS3 GUI exited with code 0.'
 } catch {
     if (!$process.HasExited) {
         $windows = $desktop.FindAll([Windows.Automation.TreeScope]::Children,
