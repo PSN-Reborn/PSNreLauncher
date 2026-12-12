@@ -299,3 +299,25 @@ passed the live C# download of the pinned Sony PUP. Its headless RPCS3 job
 failed with `-1073740791` (`0xC0000409`) after validating the firmware files.
 That is a failed install invocation. The launcher continues to use the
 supported GUI installation flow; no firmware is shipped in the distributions.
+
+## Hosted acceptance follow-up
+
+- [48901629258](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48901629258)
+  installed the published `v0.1.0` Setup and upgraded to Avalonia 2.0.
+  Both migrated shortcuts started the new executable. Setup handoff restarted
+  the launcher and preserved saves and ownership. Live GitHub asset discovery
+  and download, and cross-version upstream RPCS3 replacement, also passed.
+  This does not verify a 2.x launcher updating itself from an official newer
+  release: `/releases/latest` still reports `v0.1.0`.
+- [48903458349](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48903458349)
+  produced Windows ZIP and Setup artifact `16585121413`. Independent Ubuntu
+  job `150404129675` downloaded and verified both SHA-256 checksums. The
+  Windows GUI job reached the RPCS3 exit confirmation after firmware
+  installation; clean exit and fresh launcher detection still require a pass.
+- Screenshot review of `rewrite-ui` artifact `16585835874` confirmed that
+  compact Avalonia now keeps navigation on the left and Setup starts with a
+  firmware card. Differences remain in navigation icons, firmware actions,
+  and screen composition. Flutter removal remains gated on parity acceptance.
+- The `acceptance/official-rpcs3` branch tests pinned upstream RPCS3 separately
+  from the fork rollout. A hosted pass on that branch does not validate a
+  package produced with the fork.

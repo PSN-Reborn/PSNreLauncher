@@ -16,7 +16,7 @@
       </StackPanel>
     </ScrollViewer>
     <ScrollViewer Grid.Column="1">
-      <StackPanel Classes="page" Margin="{StaticResource PagePadding}" Spacing="24">
+      <StackPanel Classes="page">
         <TextBlock Text="PSN Reborn" Classes="title" IsVisible="{Binding IsHome}" />
         <TextBlock Text="{Binding Page}" Classes="title" IsVisible="{Binding !IsHome}" />
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" />
@@ -69,7 +69,7 @@
           </StackPanel></Border>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsSetup}" Spacing="24">
-          <Border Classes="card" Background="{DynamicResource PrimaryContainer}">
+          <Border Classes="card setup-banner">
             <Image Source="avares://PSNReborn.Desktop/Assets/psn_reborn_logo.png" Width="48" Height="48" />
           </Border>
           <Border Classes="card"><StackPanel Spacing="16">
