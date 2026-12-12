@@ -321,3 +321,12 @@ supported GUI installation flow; no firmware is shipped in the distributions.
 - The `acceptance/official-rpcs3` branch tests pinned upstream RPCS3 separately
   from the fork rollout. A hosted pass on that branch does not validate a
   package produced with the fork.
+- [48905543210](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48905543210)
+  confirmed that RPCS3 accepted the firmware and reported `Success!`. Cache
+  generation then failed to create an OpenGL context and RPCS3 reported
+  `0xC0000005`. Package SHA-256 verification and screenshot pairing passed
+  independently. The next upstream run uses RPCS3's `Null` renderer only in
+  the unpacked CI fixture, and still requires exit `0` and fresh detection.
+- The rewrite branch's live discovery check currently receives HTTP 404 from
+  `kkerneldev/rpcs3/releases/latest`. No package built with that fork has been
+  verified in these runs.
