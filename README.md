@@ -14,7 +14,7 @@ Sony PSN.
 
 All Windows compilation runs in GitHub Actions. Open **Actions → Build Windows → Run workflow** for a full distribution build. Pull requests run analysis, tests, and launcher compilation without downloading RPCS3.
 
-Required distribution files are obtained from official RPCS3 release metadata during CI. PS3 firmware and games are never bundled.
+Required distribution files are obtained from `kkerneldev/rpcs3` fork release metadata during CI. PS3 firmware and games are never bundled.
 
 ## Firmware
 
@@ -35,6 +35,6 @@ download firmware.
 
 ## Limitations
 
-Installer signing, upstream RPCS3 endpoint changes, backend integration and
+Installer signing, native XMB TLS/service acceptance, backend integration and
 visual screenshot parity require release-specific validation. See
 `docs/BUILDING.md` and `docs/PROGRESS.md`.
