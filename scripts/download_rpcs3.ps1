@@ -1,7 +1,9 @@
 param(
   [Parameter(Mandatory = $true)][string]$OutputDirectory,
   [string]$Tag,
-  [string]$ExpectedSha256
+  [string]$ExpectedSha256,
+  [ValidateSet('RPCS3/rpcs3-binaries-win', 'kkerneldev/rpcs3')]
+  [string]$Repository = 'RPCS3/rpcs3-binaries-win'
 )
 $ErrorActionPreference = 'Stop'
 $pinned = $PSBoundParameters.ContainsKey('Tag') -or $PSBoundParameters.ContainsKey('ExpectedSha256')
@@ -9,10 +11,15 @@ if ($pinned -and ($Tag -cnotmatch '^build-[a-f0-9]{40}$' -or $ExpectedSha256 -no
     throw 'Pinned RPCS3 downloads require a build tag and SHA-256.'
 }
 $release = if ($pinned) { "tags/$Tag" } else { 'latest' }
-$api = Invoke-RestMethod -Uri "https://api.github.com/repos/RPCS3/rpcs3-binaries-win/releases/$release" -Headers @{ 'User-Agent' = 'PSN-Reborn-CI' }
-$pattern = if ($pinned) { '^rpcs3-v[0-9.]+-\d+-[a-f0-9]+_win64_msvc\.7z$' } else { 'win64.*\.(7z|zip)$' }
+$api = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repository/releases/$release" -Headers @{ 'User-Agent' = 'PSN-Reborn-CI' }
+$pattern = '^rpcs3-v[0-9.]+-\d+-[a-f0-9]+_win64_msvc\.7z$'
 $asset = $api.assets | Where-Object { $_.name -match $pattern } | Select-Object -First 1
-if (-not $asset) { throw 'Official RPCS3 Windows x64 release asset not found.' }
+if (-not $asset) { throw "Windows x64 release asset not found in $Repository." }
+if ($api.tag_name -cnotmatch '^build-[a-f0-9]{40}$' -or
+    ($pinned -and $api.tag_name -cne $Tag) -or
+    $asset.browser_download_url -cne "https://github.com/$Repository/releases/download/$($api.tag_name)/$($asset.name)") {
+    throw 'RPCS3 release tag or asset URL does not match the requested source.'
+}
 $digestSource = 'Pinned release tag and SHA-256'
 if (-not $pinned) {
     if ($asset.digest -notmatch '^sha256:([0-9a-fA-F]{64})$') { throw 'RPCS3 release has no valid published SHA-256 digest.' }

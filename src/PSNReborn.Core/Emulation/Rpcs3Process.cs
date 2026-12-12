@@ -41,6 +41,14 @@ public sealed class Rpcs3Process(Rpcs3Installation installation, string diagnost
     public Task<Rpcs3Exit> LaunchGameAsync(string directory, CancellationToken cancellationToken = default) =>
         RunAsync([FindGameExecutable(directory)], cancellationToken);
 
+    public Task<Rpcs3Exit> LaunchXmbAsync(CancellationToken cancellationToken = default)
+    {
+        var vsh = Path.Combine(installation.DataDirectory, "dev_flash", "vsh", "module", "vsh.self");
+        if (!File.Exists(vsh))
+            throw new FileNotFoundException("Install PS3 firmware before opening the PS3 menu.", vsh);
+        return RunAsync(["--no-gui", vsh], cancellationToken);
+    }
+
     public async Task<Rpcs3Exit> InstallPackageAsync(string path, CancellationToken cancellationToken = default)
     {
         path = Path.GetFullPath(path);

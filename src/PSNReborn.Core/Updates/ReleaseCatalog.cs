@@ -7,7 +7,7 @@ public sealed record ReleaseAsset(string Tag, string Name, Uri Source, string Sh
 public sealed class ReleaseCatalog(HttpClient http)
 {
     private const string LauncherRepository = "PSN-Reborn/PSNreLauncher";
-    private const string Rpcs3Repository = "RPCS3/rpcs3-binaries-win";
+    private const string Rpcs3Repository = "kkerneldev/rpcs3";
 
     public Task<ReleaseAsset?> CheckLauncherAsync(Version installed, CancellationToken cancellationToken = default) =>
         CheckAsync(LauncherRepository, tag => TryReleaseVersion(tag, out var version) && version.CompareTo(Normalize(installed)) > 0,

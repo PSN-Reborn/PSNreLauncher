@@ -9,7 +9,7 @@ namespace PSNReborn.Core.Tests;
 public sealed class Rpcs3ReleaseInstallerTests
 {
     [Fact]
-    public async Task DownloadsOfficialLauncherAndRpcs3Assets()
+    public async Task DownloadsLauncherAndForkAssets()
     {
         if (Environment.GetEnvironmentVariable("PSN_VERIFY_LIVE_RELEASES") is null)
             return;
@@ -22,9 +22,10 @@ public sealed class Rpcs3ReleaseInstallerTests
         Assert.NotNull(rpc);
         Assert.NotNull(launcher);
         Assert.NotEqual(previousTag, rpc.Tag);
+        Assert.StartsWith("https://github.com/kkerneldev/rpcs3/releases/download/", rpc.Source.AbsoluteUri);
         Assert.Equal("PSN-Reborn-Setup-x64.exe", launcher.Name);
 
-        var directory = Path.Combine(Path.GetTempPath(), "PSN official releases " + Guid.NewGuid().ToString("N"));
+        var directory = Path.Combine(Path.GetTempPath(), "PSN releases " + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {
@@ -43,7 +44,7 @@ public sealed class Rpcs3ReleaseInstallerTests
     }
 
     [Fact]
-    public async Task AppliesPinnedOfficialArchive()
+    public async Task AppliesRuntimeArchive()
     {
         var archiveRoot = Environment.GetEnvironmentVariable("PSN_RPC3_ARCHIVE_ROOT");
 

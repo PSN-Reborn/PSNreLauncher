@@ -35,6 +35,7 @@
           <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="12">
             <TextBlock Text="Bundled RPCS3" Classes="section" />
             <Button Content="Open RPCS3" Click="OpenRpcs3" HorizontalAlignment="Left" />
+            <Button Content="Open PS3 menu (XMB)" Click="OpenXmb" HorizontalAlignment="Left" />
           </StackPanel></Border>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsGames}" Spacing="16">
@@ -110,7 +111,7 @@
           <Border Classes="card"><StackPanel Spacing="12">
             <TextBlock Text="PSN Reborn" Classes="title" />
             <TextBlock Text="Version 2.0.0 · C# · Avalonia · Material 3 Expressive" TextWrapping="Wrap" />
-            <TextBlock Text="Windows distributions bundle official RPCS3. Firmware, games and game licenses are supplied separately. PSN Reborn does not contact Sony PSN." TextWrapping="Wrap" />
+            <TextBlock Text="Windows distributions bundle the PSN Reborn fork of RPCS3. Firmware, games and game licenses are supplied separately. Native PS3 menu sign-in is unverified." TextWrapping="Wrap" />
             <TextBlock Text="Third-party notices" Classes="section" />
             <TextBlock Text="Windows distributions include Avalonia and SharpCompress license texts in the licenses folder and the pinned RPCS3 license in rpcs3/LICENSE." TextWrapping="Wrap" />
             <Button Content="Open project page" Click="OpenProjectPage" HorizontalAlignment="Left" />
@@ -125,8 +126,8 @@
           </StackPanel></Border>
           <Border Classes="card"><StackPanel x:Name="AccountControls" Spacing="12">
             <TextBlock Text="PSN Reborn Server" Classes="section" />
-            <TextBlock Text="Optional account connection. Local games work offline." TextWrapping="Wrap" />
-            <TextBox x:Name="ServerAddress" Text="http://127.0.0.1:8080" PlaceholderText="PSNserver URL" />
+            <TextBlock Text="Optional launcher account. Local games work offline. This setting does not configure PS3 menu sign-in." TextWrapping="Wrap" />
+            <TextBox x:Name="ServerAddress" Text="https://psn.lcereborn.xyz" PlaceholderText="PSNserver URL" />
             <TextBox x:Name="AccountEmail" PlaceholderText="Email" />
             <TextBox x:Name="AccountPassword" PlaceholderText="Password" PasswordChar="●" />
             <CheckBox x:Name="RememberAccount" Content="Stay signed in on this Windows account" IsVisible="{Binding IsWindowsBundle}" />
@@ -150,7 +151,7 @@
           </StackPanel></Border>
           <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="12">
             <TextBlock Text="RPCS3 updates" Classes="section" />
-            <TextBlock x:Name="Rpcs3UpdateStatus" Text="Check official RPCS3 Windows releases." TextWrapping="Wrap" />
+            <TextBlock x:Name="Rpcs3UpdateStatus" Text="Check PSN Reborn RPCS3 fork releases." TextWrapping="Wrap" />
             <WrapPanel>
               <Button x:Name="CheckRpcs3UpdateButton" Content="Check for RPCS3 updates" Classes="tonal" Click="CheckRpcs3Update" Margin="0,0,12,8" />
               <Button x:Name="ApplyRpcs3UpdateButton" Content="Download and apply" IsVisible="False" Click="ApplyRpcs3Update" />

@@ -355,7 +355,7 @@ public sealed partial class MainWindow : Window
             if (File.Exists(InstallationManifest))
                 throw new InvalidOperationException("Use a launcher update to replace RPCS3 in an installed copy. Standalone RPCS3 updates are available in portable copies.");
             var archive = Path.Combine(folder, update.Name);
-            Rpcs3UpdateStatus.Text = "Downloading official RPCS3 archive…";
+            Rpcs3UpdateStatus.Text = "Downloading PSN Reborn RPCS3 archive…";
             await GitHubAssetDownload.DownloadAsync(releaseHttp, update, archive);
             Rpcs3UpdateStatus.Text = "Applying RPCS3 update…";
             await Emulator.WhileStoppedAsync(async () =>
@@ -470,6 +470,12 @@ public sealed partial class MainWindow : Window
             EnsureCleanExit(await Emulator.LaunchGameAsync(game.Directory));
             model.Report("RPCS3 closed.");
         }
+    });
+
+    private async void OpenXmb(object? sender, RoutedEventArgs args) => await ExecuteAsync(async () =>
+    {
+        EnsureCleanExit(await Emulator.LaunchXmbAsync());
+        model.Report("PS3 menu closed.");
     });
 
     private async void ImportGameFile(object? sender, RoutedEventArgs args) => await ExecuteAsync(async () =>
