@@ -77,9 +77,9 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
         $window = [Windows.Automation.AutomationElement]::FromHandle($handle)
         $button = [Windows.Automation.ControlType]::Button
         $screens = New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/rewrite-ui"
-        Invoke-LauncherButton $window 'Setup'
         $finishSetup = Find-Control $window $button 'Finish setup'
         if ($finishSetup.Current.IsEnabled) { throw 'Setup can finish without firmware.' }
+        Write-Output 'First-run Setup was shown without firmware and kept Finish setup disabled.'
         $null = Find-Control $window $button 'Download from Sony'
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-setup.png')
         Invoke-LauncherButton $window 'Set up later'
@@ -92,7 +92,7 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
         $null = Find-Control $window $button 'Download from Sony'
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-firmware.png')
         Invoke-LauncherButton $window 'Downloads'
-        $null = Find-Control $window $button 'Choose destination and download'
+        $null = Find-Control $window ([Windows.Automation.ControlType]::Text) 'No downloads yet.'
         Save-LauncherScreenshot $window (Join-Path $screens.FullName 'Avalonia-downloads.png')
         Invoke-LauncherButton $window 'Settings'
         $null = Find-Control $window $button 'Light'
@@ -118,10 +118,8 @@ public static extern bool MoveWindow(System.IntPtr window, int x, int y, int wid
         Test-Window (Join-Path $extract 'PSN-Reborn/PSNReborn.Desktop.exe') 'PSN Reborn' {
             param($handle)
             $window = [Windows.Automation.AutomationElement]::FromHandle($handle)
-            Invoke-LauncherButton $window 'Firmware'
             Invoke-LauncherButton $window 'Check files'
             $null = Find-Control $window ([Windows.Automation.ControlType]::Text) 'Firmware 04.9300 files detected.'
-            Invoke-LauncherButton $window 'Setup'
             $finishSetup = Find-Control $window ([Windows.Automation.ControlType]::Button) 'Finish setup'
             if (!$finishSetup.Current.IsEnabled) { throw 'Setup cannot finish after firmware detection.' }
         }

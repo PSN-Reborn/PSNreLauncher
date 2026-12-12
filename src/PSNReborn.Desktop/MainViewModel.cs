@@ -34,6 +34,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public bool IsAbout => page == "About";
     public bool IsSetup => page == "Setup";
     public bool ShowsFirmwareControls => IsFirmware || IsSetup;
+    public bool IsStandardPage => IsDownloads || IsSettings || IsAbout;
     public bool SetupComplete => settings.SetupComplete;
     public bool IsWindowsBundle => OperatingSystem.IsWindows();
     public bool NeedsFirmware => needsFirmware;
@@ -75,6 +76,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Changed(nameof(IsAbout));
         Changed(nameof(IsSetup));
         Changed(nameof(ShowsFirmwareControls));
+        Changed(nameof(IsStandardPage));
     }
 
     public void Report(string text)

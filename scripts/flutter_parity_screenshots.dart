@@ -22,10 +22,14 @@ class ParityRpcs3Service extends Rpcs3Service {
 
 void main() {
   testWidgets('capture archived launcher screens', (tester) async {
+    Size viewport(String name) => Size(
+          double.parse(Platform.environment['PSN_PARITY_${name}_WIDTH']!),
+          double.parse(Platform.environment['PSN_PARITY_${name}_HEIGHT']!),
+        );
     final output = Directory(Platform.environment['PSN_PARITY_SCREENSHOTS']!);
     final boundaryKey = GlobalKey();
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(1120, 760);
+    tester.view.physicalSize = viewport('DESKTOP');
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -78,7 +82,7 @@ void main() {
       await tester.tap(find.descendant(of: rail, matching: find.text(page)));
       if (page != 'Home') await capture(page.toLowerCase());
     }
-    tester.view.physicalSize = const Size(700, 550);
+    tester.view.physicalSize = viewport('COMPACT');
     await capture('home-compact');
   });
 }

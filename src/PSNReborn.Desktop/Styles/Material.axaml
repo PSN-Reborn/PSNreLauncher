@@ -3,8 +3,8 @@
     <ResourceDictionary>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
-          <SolidColorBrush x:Key="Surface">#FFFBFF</SolidColorBrush>
-          <SolidColorBrush x:Key="SurfaceContainer">#F1ECF5</SolidColorBrush>
+          <SolidColorBrush x:Key="Surface">#FAF6FC</SolidColorBrush>
+          <SolidColorBrush x:Key="SurfaceContainer">#F5F0F7</SolidColorBrush>
           <SolidColorBrush x:Key="OnSurface">#1D1B20</SolidColorBrush>
           <SolidColorBrush x:Key="Primary">#67508F</SolidColorBrush>
           <SolidColorBrush x:Key="OnPrimary">#FFFFFF</SolidColorBrush>
@@ -27,7 +27,7 @@
       <Thickness x:Key="CardPadding">24</Thickness>
       <Thickness x:Key="PagePadding">40</Thickness>
       <Thickness x:Key="ButtonPadding">24,12</Thickness>
-      <x:Double x:Key="BodySize">16</x:Double>
+      <x:Double x:Key="BodySize">14</x:Double>
       <x:Double x:Key="TitleSize">36</x:Double>
       <x:Double x:Key="SectionSize">22</x:Double>
       <x:Double x:Key="TouchHeight">52</x:Double>
@@ -44,7 +44,8 @@
     <Setter Property="CornerRadius" Value="{StaticResource CardShape}" />
     <Setter Property="Padding" Value="{StaticResource CardPadding}" />
   </Style>
-  <Style Selector="TextBlock.title"><Setter Property="FontSize" Value="{StaticResource TitleSize}" /><Setter Property="FontWeight" Value="Bold" /></Style>
+  <Style Selector="TextBlock.title"><Setter Property="FontSize" Value="{StaticResource TitleSize}" /></Style>
+  <Style Selector="TextBlock.home-title"><Setter Property="FontWeight" Value="SemiBold" /></Style>
   <Style Selector="TextBlock.section"><Setter Property="FontSize" Value="{StaticResource SectionSize}" /></Style>
   <Style Selector="Button">
     <Setter Property="MinHeight" Value="{StaticResource TouchHeight}" />
@@ -69,22 +70,23 @@
   <Style Selector="Button:disabled"><Setter Property="Opacity" Value="0.38" /></Style>
   <Style Selector="Button.tonal"><Setter Property="Background" Value="{DynamicResource PrimaryContainer}" /><Setter Property="Foreground" Value="{DynamicResource OnPrimaryContainer}" /></Style>
   <Style Selector="Button.tonal:focus-visible"><Setter Property="BorderBrush" Value="{DynamicResource OnPrimaryContainer}" /></Style>
+  <Style Selector="Button.text"><Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="{DynamicResource Primary}" /></Style>
+  <Style Selector="Button.text:focus-visible"><Setter Property="BorderBrush" Value="{DynamicResource Primary}" /></Style>
   <Style Selector="Button.nav">
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="MinHeight" Value="40" />
-    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="Padding" Value="6,6" />
+    <Setter Property="FontSize" Value="12" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource OnSurface}" />
   </Style>
   <Style Selector="Button.nav.selected"><Setter Property="Background" Value="{DynamicResource PrimaryContainer}" /></Style>
   <Style Selector="Button.nav PathIcon"><Setter Property="Width" Value="18" /><Setter Property="Height" Value="18" /></Style>
   <Style Selector="Button.nav:focus-visible"><Setter Property="BorderBrush" Value="{DynamicResource Primary}" /></Style>
-  <Style Selector="StackPanel.page"><Setter Property="Margin" Value="{StaticResource PagePadding}" /><Setter Property="Spacing" Value="24" /></Style>
-  <Style Selector="Grid.compact Button.nav"><Setter Property="Padding" Value="8,4" /><Setter Property="FontSize" Value="13" /></Style>
-  <Style Selector="Grid.compact StackPanel.page"><Setter Property="Margin" Value="20" /><Setter Property="Spacing" Value="16" /></Style>
-  <Style Selector="Grid.compact Border.card"><Setter Property="Padding" Value="16" /></Style>
-  <Style Selector="Grid.compact TextBlock.title"><Setter Property="FontSize" Value="28" /></Style>
-  <Style Selector="Border.card.setup-banner"><Setter Property="Background" Value="{DynamicResource PrimaryContainer}" /></Style>
+  <Style Selector="StackPanel.page"><Setter Property="Margin" Value="{StaticResource PagePadding}" /><Setter Property="Spacing" Value="16" /></Style>
+  <Style Selector="DockPanel.compact StackPanel.page"><Setter Property="Margin" Value="32" /></Style>
+  <Style Selector="DockPanel.compact Border.card"><Setter Property="Padding" Value="16" /></Style>
+  <Style Selector="Border.card.setup-banner"><Setter Property="Background" Value="{DynamicResource PrimaryContainer}" /><Setter Property="Padding" Value="16" /></Style>
   <Style Selector="TextBox"><Setter Property="CornerRadius" Value="{StaticResource InputShape}" /><Setter Property="MinHeight" Value="{StaticResource TouchHeight}" /></Style>
   <Style Selector="ProgressBar"><Setter Property="MinHeight" Value="8" /></Style>
 </Styles>

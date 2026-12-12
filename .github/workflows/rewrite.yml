@@ -200,11 +200,23 @@ jobs:
           flutter-version: '3.24.5'
           channel: stable
           cache: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: rewrite-ui
+          path: ${{ runner.temp }}/avalonia-parity
       - name: Capture archived Flutter reference screens
         working-directory: flutter-reference/apps/launcher
         shell: pwsh
         run: |
           $env:PSN_PARITY_SCREENSHOTS = "$env:RUNNER_TEMP/flutter-parity"
+          Add-Type -AssemblyName System.Drawing
+          foreach ($size in @{ DESKTOP = 'setup'; COMPACT = 'home-compact' }.GetEnumerator()) {
+            $image = [Drawing.Image]::FromFile("$env:RUNNER_TEMP/avalonia-parity/Avalonia-$($size.Value).png")
+            try {
+              Set-Item "env:PSN_PARITY_$($size.Key)_WIDTH" $image.Width
+              Set-Item "env:PSN_PARITY_$($size.Key)_HEIGHT" $image.Height
+            } finally { $image.Dispose() }
+          }
           Copy-Item ../../../scripts/flutter_parity_screenshots.dart test/parity_screenshots_test.dart
           flutter pub get --enforce-lockfile
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -214,10 +226,6 @@ jobs:
         with:
           name: flutter-parity-reference
           path: ${{ runner.temp }}/flutter-parity/*.png
-      - uses: actions/download-artifact@v4
-        with:
-          name: rewrite-ui
-          path: ${{ runner.temp }}/avalonia-parity
       - name: Pair matching screens for visual review
         shell: powershell
         run: |
@@ -228,7 +236,11 @@ jobs:
             try {
               $avalonia = [Drawing.Image]::FromFile("$env:RUNNER_TEMP/avalonia-parity/Avalonia-$page.png")
               try {
-                $pair = [Drawing.Bitmap]::new(($flutter.Width + $avalonia.Width), [Math]::Max($flutter.Height, $avalonia.Height))
+                if ($flutter.Size -ne $avalonia.Size) {
+                  throw "Mismatched screenshot sizes for $page : $($flutter.Size) vs $($avalonia.Size)"
+                }
+                Write-Output "$page : both screenshots $($flutter.Width)x$($flutter.Height)"
+                $pair = [Drawing.Bitmap]::new(($flutter.Width * 2), $flutter.Height)
                 try {
                   $graphics = [Drawing.Graphics]::FromImage($pair)
                   try {

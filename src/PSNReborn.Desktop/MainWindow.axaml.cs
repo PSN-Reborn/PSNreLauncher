@@ -109,6 +109,8 @@ public sealed partial class MainWindow : Window
         if (DownloadList.ItemsSource is not IEnumerable<DownloadTask> previous || !tasks.SequenceEqual(previous))
             DownloadList.ItemsSource = tasks;
         DownloadStatus.Text = downloads.HistoryError ?? (tasks.Count == 0 ? "No downloads yet." : null);
+        DownloadStatus.IsVisible = !string.IsNullOrEmpty(DownloadStatus.Text);
+        DownloadList.IsVisible = tasks.Count != 0;
     }
 
     private async void QueueDownload(object? sender, RoutedEventArgs args) => await ExecuteAsync(async () =>

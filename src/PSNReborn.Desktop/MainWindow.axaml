@@ -2,8 +2,8 @@
         xmlns:vm="using:PSNReborn.Desktop" xmlns:library="using:PSNReborn.Core.Library" xmlns:downloads="using:PSNReborn.Core.Downloads"
         x:Class="PSNReborn.Desktop.MainWindow" x:DataType="vm:MainViewModel"
         Title="PSN Reborn" Width="1120" Height="760" MinWidth="620" MinHeight="480">
-  <Grid x:Name="ShellLayout" ColumnDefinitions="Auto,*">
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+  <DockPanel x:Name="ShellLayout">
+    <ScrollViewer DockPanel.Dock="Left" IsVisible="{Binding !IsSetup}" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Classes="navigation" Margin="8,16" Spacing="4">
         <Image Source="avares://PSNReborn.Desktop/Assets/psn_reborn_logo.png" Width="40" Height="40" Margin="0,0,0,12" />
         <Button Classes="nav" Classes.selected="{Binding IsHome}" AutomationProperties.Name="Home" Click="ShowHome">
@@ -12,11 +12,11 @@
         <Button Classes="nav" Classes.selected="{Binding IsGames}" AutomationProperties.Name="Games" Click="ShowGames">
           <StackPanel><PathIcon Data="F0 M5,6 H19 L23,17 20,20 16,16 H8 L4,20 1,17 Z M6,9 V11 H4 V13 H6 V15 H8 V13 H10 V11 H8 V9 Z M15,10 H17 V12 H15 Z M18,13 H20 V15 H18 Z" /><TextBlock Text="Games" /></StackPanel>
         </Button>
-        <Button Classes="nav" Classes.selected="{Binding IsFirmware}" AutomationProperties.Name="Firmware" Click="ShowFirmware">
-          <StackPanel><PathIcon Data="F0 M8,2 H16 V4 H18 V22 H6 V4 H8 Z M8,7 V16 H16 V7 Z M11,9 H13 V12 H15 L12,15 9,12 H11 Z" /><TextBlock Text="Firmware" /></StackPanel>
-        </Button>
         <Button Classes="nav" Classes.selected="{Binding IsDownloads}" AutomationProperties.Name="Downloads" Click="ShowDownloads">
           <StackPanel><PathIcon Data="M11,3 H13 V13 L17,9 19,11 12,18 5,11 7,9 11,13 Z M4,20 H20 V22 H4 Z" /><TextBlock Text="Downloads" /></StackPanel>
+        </Button>
+        <Button Classes="nav" Classes.selected="{Binding IsFirmware}" AutomationProperties.Name="Firmware" Click="ShowFirmware">
+          <StackPanel><PathIcon Data="F0 M8,2 H16 V4 H18 V22 H6 V4 H8 Z M8,7 V16 H16 V7 Z M11,9 H13 V12 H15 L12,15 9,12 H11 Z" /><TextBlock Text="Firmware" /></StackPanel>
         </Button>
         <Button Classes="nav" Classes.selected="{Binding IsSetup}" AutomationProperties.Name="Setup" Click="ShowSetup">
           <StackPanel><PathIcon Data="M4,4 H20 V6 H4 Z M4,10 H20 V12 H4 Z M4,16 H14 V18 H4 Z" /><TextBlock Text="Setup" /></StackPanel>
@@ -29,12 +29,12 @@
         </Button>
       </StackPanel>
     </ScrollViewer>
-    <ScrollViewer Grid.Column="1">
+    <ScrollViewer>
       <StackPanel Classes="page">
-        <TextBlock Text="PSN Reborn" Classes="title" IsVisible="{Binding IsHome}" />
-        <TextBlock Text="{Binding Page}" Classes="title" IsVisible="{Binding !IsHome}" />
+        <TextBlock Text="{Binding Page}" Classes="title" IsVisible="{Binding IsStandardPage}" />
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" />
-        <StackPanel IsVisible="{Binding IsHome}" Spacing="24">
+        <StackPanel IsVisible="{Binding IsHome}" Spacing="12">
+          <TextBlock Text="PSN Reborn" Classes="title home-title" />
           <TextBlock Text="Your PlayStation 3 experience starts here." Classes="section" TextWrapping="Wrap" />
           <Border Classes="card" IsVisible="{Binding NeedsFirmware}"><StackPanel Spacing="12">
             <TextBlock Text="Set up your PS3 firmware" Classes="section" />
@@ -64,14 +64,15 @@
           </StackPanel></Border>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsGames}" Spacing="16">
-          <WrapPanel>
-            <Button Content="Add folder" Click="AddFolder" IsEnabled="{Binding CanScan}" Margin="0,0,12,8" />
-            <Button x:Name="ImportGameButton" Content="Import PKG / ISO / RAP" Click="ImportGameFile" IsVisible="{Binding IsWindowsBundle}" Margin="0,0,12,8" />
-            <Button Content="Refresh" Classes="tonal" Click="RefreshLibrary" IsEnabled="{Binding CanScan}" Margin="0,0,0,8" />
+          <WrapPanel ItemSpacing="12" LineSpacing="8">
+            <TextBlock Text="Games" Classes="title" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <Button Content="Add folder" Click="AddFolder" IsEnabled="{Binding CanScan}" />
+            <Button x:Name="ImportGameButton" Content="Import PKG / ISO / RAP" Click="ImportGameFile" IsVisible="{Binding IsWindowsBundle}" />
+            <Button Content="Refresh" Classes="tonal" Click="RefreshLibrary" IsEnabled="{Binding CanScan}" />
           </WrapPanel>
           <TextBlock Text="Add a game folder, install a PKG, import a decrypted ISO, or add a RAP license." IsVisible="{Binding IsWindowsBundle}" TextWrapping="Wrap" />
           <TextBox PlaceholderText="Search title or title ID" Text="{Binding Search}" />
-          <TextBlock Text="No games found in saved folders." IsVisible="{Binding IsLibraryEmpty}" />
+          <TextBlock Text="No games found in saved folders." IsVisible="{Binding IsLibraryEmpty}" HorizontalAlignment="Center" Margin="0,48,0,0" />
           <ItemsControl ItemsSource="{Binding Games}">
             <ItemsControl.ItemTemplate><DataTemplate x:DataType="library:GameEntry">
               <Border Classes="card" Margin="0,0,0,12"><StackPanel Spacing="8">
@@ -83,25 +84,32 @@
             </DataTemplate></ItemsControl.ItemTemplate>
           </ItemsControl>
         </StackPanel>
-        <StackPanel IsVisible="{Binding IsSetup}" Spacing="12">
+        <StackPanel IsVisible="{Binding ShowsFirmwareControls}" Spacing="8">
+          <TextBlock Text="Firmware setup" Classes="section" Margin="0,0,0,12" />
           <Border Classes="card setup-banner">
-            <Image Source="avares://PSNReborn.Desktop/Assets/psn_reborn_logo.png" Width="48" Height="48" />
+            <Image Source="avares://PSNReborn.Desktop/Assets/psn_reborn_logo.png" Width="36" Height="36" />
           </Border>
-          <TextBlock Text="Welcome to PSN Reborn" Classes="title" TextWrapping="Wrap" />
-          <TextBlock Text="Your PlayStation 3 experience starts here." TextWrapping="Wrap" />
+          <TextBlock Text="Welcome to PSN Reborn" Classes="title" IsVisible="{Binding IsSetup}" TextWrapping="Wrap" />
+          <TextBlock Text="Your PlayStation 3 experience starts here." IsVisible="{Binding IsSetup}" TextWrapping="Wrap" />
         </StackPanel>
-        <StackPanel IsVisible="{Binding ShowsFirmwareControls}" Spacing="24">
-          <Border Classes="card"><StackPanel Spacing="16">
-            <TextBlock Text="PS3 firmware" Classes="section" />
-            <TextBlock Text="Download PS3UPDAT.PUP from Sony support. In RPCS3, choose File &gt; Install Firmware and select the file. Close RPCS3 after installation to refresh detection." TextWrapping="Wrap" />
-            <WrapPanel>
-              <Button x:Name="DownloadFirmwareButton" Content="Download from Sony" Click="DownloadFirmware" IsVisible="{Binding IsWindowsBundle}" Margin="0,0,12,12" />
-              <Button x:Name="CancelFirmwareButton" Content="Cancel download" Click="CancelFirmwareDownload" IsVisible="False" Classes="tonal" Margin="0,0,12,12" />
-              <Button Content="Sony support" Click="OpenSonySupport" Margin="0,0,12,12" />
-              <Button Content="Open RPCS3" Click="OpenRpcs3" IsVisible="{Binding IsWindowsBundle}" Margin="0,0,12,12" />
-              <Button Content="Check files" Classes="tonal" Click="CheckFirmware" IsVisible="{Binding IsWindowsBundle}" />
+        <StackPanel IsVisible="{Binding ShowsFirmwareControls}" Spacing="8">
+          <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="6">
+            <TextBlock Text="Firmware download" Classes="section" />
+            <TextBlock Text="Download PS3UPDAT.PUP from Sony with SHA-256 verification before installing it in RPCS3." TextWrapping="Wrap" />
+            <WrapPanel ItemSpacing="12" LineSpacing="8">
+              <Button x:Name="DownloadFirmwareButton" Content="Download from Sony" Click="DownloadFirmware" />
+              <Button x:Name="CancelFirmwareButton" Content="Cancel download" Click="CancelFirmwareDownload" IsVisible="False" Classes="tonal" />
             </WrapPanel>
             <ProgressBar x:Name="FirmwareProgress" IsVisible="False" Minimum="0" Maximum="100" />
+          </StackPanel></Border>
+          <Border Classes="card"><StackPanel Spacing="6">
+            <TextBlock Text="Install with RPCS3" Classes="section" />
+            <TextBlock Text="In RPCS3, choose File &gt; Install Firmware and select PS3UPDAT.PUP. Close RPCS3 after installation to refresh detection." TextWrapping="Wrap" />
+            <WrapPanel ItemSpacing="12" LineSpacing="8">
+              <Button Content="Open RPCS3" Classes="tonal" Click="OpenRpcs3" IsVisible="{Binding IsWindowsBundle}" />
+              <Button Content="Check files" Classes="tonal" Click="CheckFirmware" IsVisible="{Binding IsWindowsBundle}" />
+              <Button Content="Sony support" Classes="text" Click="OpenSonySupport" />
+            </WrapPanel>
           </StackPanel></Border>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsSetup}" Spacing="24">
@@ -111,16 +119,12 @@
             <WrapPanel>
               <Button Content="Choose game folder" Classes="tonal" Click="AddFolder" IsEnabled="{Binding CanScan}" Margin="0,0,12,12" />
               <Button Content="Finish setup" Click="CompleteSetup" IsVisible="{Binding IsWindowsBundle}" IsEnabled="{Binding CanFinishSetup}" Margin="0,0,12,12" />
-              <Button Content="Set up later" Classes="tonal" Click="ShowHome" Margin="0,0,12,12" />
+              <Button Content="Set up later" Classes="text" Click="ShowHome" Margin="0,0,12,12" />
             </WrapPanel>
           </StackPanel>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsDownloads}" Spacing="16">
-          <Border Classes="card"><StackPanel Spacing="12">
-            <TextBox x:Name="DownloadUrl" PlaceholderText="HTTPS download URL" />
-            <Button Content="Choose destination and download" Click="QueueDownload" HorizontalAlignment="Left" />
-            <TextBlock x:Name="DownloadStatus" TextWrapping="Wrap" />
-          </StackPanel></Border>
+          <TextBlock x:Name="DownloadStatus" TextWrapping="Wrap" IsVisible="False" />
           <ItemsControl x:Name="DownloadList">
             <ItemsControl.ItemTemplate><DataTemplate x:DataType="downloads:DownloadTask">
               <Border Classes="card" Margin="0,0,0,12"><StackPanel Spacing="8">
@@ -135,6 +139,12 @@
               </StackPanel></Border>
             </DataTemplate></ItemsControl.ItemTemplate>
           </ItemsControl>
+          <Expander Header="New download" HorizontalAlignment="Left">
+            <StackPanel Spacing="8">
+              <TextBox x:Name="DownloadUrl" PlaceholderText="HTTPS download URL" />
+              <Button Content="Choose destination and download" Click="QueueDownload" HorizontalAlignment="Left" />
+            </StackPanel>
+          </Expander>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsAbout}" Spacing="24">
           <Border Classes="card"><StackPanel Spacing="12">
@@ -146,8 +156,8 @@
             <Button Content="Open project page" Click="OpenProjectPage" HorizontalAlignment="Left" />
           </StackPanel></Border>
         </StackPanel>
-        <StackPanel IsVisible="{Binding IsSettings}" Spacing="24">
-          <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="12">
+        <StackPanel IsVisible="{Binding IsSettings}" Spacing="8">
+          <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="6">
             <TextBlock Text="RPCS3 updates" Classes="section" />
             <TextBlock x:Name="Rpcs3UpdateStatus" Text="Check PSN Reborn RPCS3 fork releases." TextWrapping="Wrap" />
             <WrapPanel>
@@ -155,11 +165,24 @@
               <Button x:Name="ApplyRpcs3UpdateButton" Content="Download and apply" IsVisible="False" Click="ApplyRpcs3Update" />
             </WrapPanel>
           </StackPanel></Border>
-          <Border Classes="card"><StackPanel Spacing="16">
-            <TextBlock Text="Appearance" Classes="section" />
-            <TextBlock Text="Choose light, dark, or follow your system theme." TextWrapping="Wrap" />
-            <WrapPanel><Button Content="System" Click="SystemTheme" Margin="0,0,12,12" /><Button Content="Light" Click="LightTheme" Margin="0,0,12,12" /><Button Content="Dark" Click="DarkTheme" /></WrapPanel>
-            <TextBlock Text="{Binding ThemeDescription}" />
+          <Border Classes="card"><StackPanel Spacing="6">
+            <WrapPanel ItemSpacing="16" LineSpacing="8">
+              <StackPanel>
+                <TextBlock Text="Appearance" Classes="section" />
+                <TextBlock Text="{Binding ThemeDescription}" />
+              </StackPanel>
+              <Button Content="System" Classes="tonal" Click="SystemTheme" />
+              <Button Content="Light" Classes="tonal" Click="LightTheme" />
+              <Button Content="Dark" Classes="tonal" Click="DarkTheme" />
+            </WrapPanel>
+          </StackPanel></Border>
+          <Border Classes="card" IsVisible="{Binding IsWindowsBundle}"><StackPanel Spacing="6">
+            <TextBlock Text="RPCS3 settings" Classes="section" />
+            <TextBlock Text="Open RPCS3, then choose Config for CPU, GPU, audio and controllers." TextWrapping="Wrap" />
+            <WrapPanel ItemSpacing="12" LineSpacing="8">
+              <Button Content="Open RPCS3" Classes="tonal" Click="OpenRpcs3" />
+              <Button Content="PS3 firmware" Classes="text" Click="ShowFirmware" />
+            </WrapPanel>
           </StackPanel></Border>
           <Border Classes="card"><StackPanel x:Name="AccountControls" Spacing="12">
             <TextBlock Text="PSN Reborn Server" Classes="section" />
@@ -190,5 +213,5 @@
         </StackPanel>
       </StackPanel>
     </ScrollViewer>
-  </Grid>
+  </DockPanel>
 </Window>
