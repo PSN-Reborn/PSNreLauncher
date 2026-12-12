@@ -2,10 +2,11 @@
 
 ## Acceptance status
 
-Not release-ready. Hosted cross-platform builds and Windows package smoke
-passed; Windows DPAPI session storage is implemented, with refresh covered by
-contract tests. Firmware GUI, visual parity, live cross-version updates and
-release approval remain open.
+Hosted cross-platform builds, Windows package verification, and GUI firmware
+installation passed. All seven reference screens have been compared at matching
+sizes. Release approval and a live installed 2.x-to-newer update remain open.
+Windows DPAPI session storage is implemented, with refresh covered by contract
+tests.
 Work branch: `rewrite/csharp-avalonia`. Preserved reference:
 `archive/flutter-pre-2.0` at `f9d8d53233edab07b6d5c19a3d04c316a65550d5`.
 Both branches pushed; main and published releases unchanged.
@@ -333,6 +334,21 @@ supported GUI installation flow; no firmware is shipped in the distributions.
 
 ## Passing Windows acceptance runs
 
+- [48919916618](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48919916618)
+  at `cac5f65` passed Windows, Ubuntu, macOS, independent upload verification,
+  and seven [Flutter/Avalonia comparisons](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48919916618/artifacts/16593515240).
+  Each desktop frame is 1008×689; compact Home is 684×511 on both sides.
+  Frames are captured after the new page renders. Visual review confirmed the
+  Setup footer is visible, Games and Downloads show their own pages, and
+  Settings uses a theme selector. Differences remain where the rewrite has
+  different controls: manual RPCS3 firmware picker, library search, expandable
+  URL downloads, and optional PSNserver settings. Flutter remains active.
+- Windows job `150456257387` confirmed RPCS3 exited `0` and the fresh packaged
+  launcher detected firmware `04.9300`. Ubuntu job `150458870583` verified
+  both files in [Windows artifact 16592893840](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48919916618/artifacts/16592893840).
+  ZIP SHA-256: `AFE7FC05A2BBA9A5F31163E5312BF3A0A94655891EF0988C02FB7BCB31408878`.
+  Setup SHA-256: `0489D580117F3B01EBFE31E7BBA5A0D4A84CC5A29C3AFBA7A08CEDABD5E932D8`.
+
 - [48914736984](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48914736984)
   at `3d826b9` passed the Windows, Ubuntu and macOS matrix, independent upload
   verification and screenshot pairing. Windows ran 50 core tests, live release
@@ -351,7 +367,7 @@ supported GUI installation flow; no firmware is shipped in the distributions.
   at `32fcf7c` passed the same GUI acceptance with pinned upstream build
   `33afa21f`, as well as independent ZIP and Setup verification. This is the
   upstream baseline; the rewrite branch ships the fork.
-- The seven [comparison images](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48914736984/artifacts/16591300761)
+- The earlier seven [comparison images](https://github.com/PSN-Reborn/PSNreLauncher/actions/runs/48914736984/artifacts/16591300761)
   show the compact left rail, firmware controls in Setup, launcher updates on
   Home, grouped Games actions, and RPCS3 updates above Appearance. Exact visual
   parity remains open: firmware uses the RPCS3 picker, Downloads has a URL entry
