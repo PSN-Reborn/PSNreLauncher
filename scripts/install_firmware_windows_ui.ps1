@@ -73,8 +73,14 @@ $configDirectory = New-Item -ItemType Directory -Force (Join-Path $EmulatorDirec
 $configPath = Join-Path $configDirectory.FullName 'config.yml'
 if (Test-Path -LiteralPath $configPath) { throw 'Firmware smoke requires a fresh RPCS3 configuration.' }
 # RPCS3 boots firmware modules to build its cache after Success!. The hosted
-# Windows desktop has no usable OpenGL context for that boot.
-Set-Content -LiteralPath $configPath -Value @('Video:', '  Renderer: "Null"') -Encoding Ascii
+# Windows runner has no usable OpenGL context or default audio device.
+Set-Content -LiteralPath $configPath -Value @(
+    'Video:',
+    '  Renderer: "Null"',
+    'Audio:',
+    '  Renderer: "Null"',
+    '  Audio Channel Layout: "Stereo"'
+) -Encoding Ascii
 $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $EmulatorDirectory 'rpcs3.exe'))
 $start.WorkingDirectory = $EmulatorDirectory
 $start.UseShellExecute = $false
@@ -109,9 +115,11 @@ try {
     if ($pickerHandle -eq [IntPtr]::Zero -or [PsnSmoke.FirmwareInput]::GetForegroundWindow() -ne $pickerHandle) {
         throw 'Firmware picker did not receive keyboard focus.'
     }
-    # The native picker exposes File name and Open as panes without UIA value or button patterns.
+    # The English Windows picker exposes duplicate filename panes through UIA.
+    # Use its File name keyboard mnemonic instead of guessing which is clickable.
+    [Windows.Forms.SendKeys]::SendWait('%n')
     [Windows.Forms.Clipboard]::SetText($Pup)
-    [Windows.Forms.SendKeys]::SendWait('%n^a^v{ENTER}')
+    [Windows.Forms.SendKeys]::SendWait('^a^v{ENTER}')
 
     $success = Find-Rpcs3Control $desktop 'Success!' $type::Window 180
     Click-Rpcs3Control (Find-Rpcs3Control $success 'OK' $type::Button)
