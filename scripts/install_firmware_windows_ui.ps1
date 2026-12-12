@@ -4,12 +4,14 @@ param(
     [Parameter(Mandatory)][string]$DiagnosticsDirectory
 )
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
 $element = [Windows.Automation.AutomationElement]
 $type = [Windows.Automation.ControlType]
 Add-Type -Namespace PsnSmoke -Name FirmwareInput -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("user32.dll")]
 public static extern bool SetForegroundWindow(System.IntPtr window);
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+public static extern System.IntPtr GetForegroundWindow();
 [System.Runtime.InteropServices.DllImport("user32.dll")]
 public static extern bool SetCursorPos(int x, int y);
 [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -71,11 +73,14 @@ try {
     Click-Rpcs3Control (Find-Rpcs3Control $desktop 'Install Firmware' $type::MenuItem)
 
     $picker = Find-Rpcs3Control $desktop 'Select PS3UPDAT.PUP To Install' $type::Window
-    $fileName = $picker.FindFirst([Windows.Automation.TreeScope]::Descendants,
-        [Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, '1148'))
-    if (!$fileName) { throw 'Firmware picker file name field not found.' }
-    $fileName.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($Pup)
-    Click-Rpcs3Control (Find-Rpcs3Control $picker 'Open' $type::Button)
+    $pickerHandle = [IntPtr]$picker.Current.NativeWindowHandle
+    $null = [PsnSmoke.FirmwareInput]::SetForegroundWindow($pickerHandle)
+    if ($pickerHandle -eq [IntPtr]::Zero -or [PsnSmoke.FirmwareInput]::GetForegroundWindow() -ne $pickerHandle) {
+        throw 'Firmware picker did not receive keyboard focus.'
+    }
+    # The native picker exposes File name and Open as panes without UIA value or button patterns.
+    [Windows.Forms.Clipboard]::SetText($Pup)
+    [Windows.Forms.SendKeys]::SendWait('%n^a^v{ENTER}')
 
     $success = Find-Rpcs3Control $desktop 'Success!' $type::Window 180
     Click-Rpcs3Control (Find-Rpcs3Control $success 'OK' $type::Button)
