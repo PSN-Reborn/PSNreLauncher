@@ -92,8 +92,9 @@ try {
     Click-Rpcs3Control (Find-Rpcs3Control $success 'OK' $type::Button)
     Write-Output 'RPCS3 GUI reported successful firmware installation.'
     $process.Refresh()
-    if (!$process.CloseMainWindow()) { throw 'Could not request a normal RPCS3 GUI exit.' }
-    if (!$process.WaitForExit(2000)) {
+    $exitRequested = $process.CloseMainWindow()
+    if (!$exitRequested) { throw 'Could not request a normal RPCS3 GUI exit.' }
+    if (!$process.WaitForExit(5000)) {
         $confirmExit = Find-Rpcs3Control $desktop 'Exit RPCS3?' $type::Window 15
         Click-Rpcs3Control (Find-Rpcs3Control $confirmExit 'Yes' $type::Button)
         if (!$process.WaitForExit(60000)) { throw 'RPCS3 GUI did not close normally.' }
